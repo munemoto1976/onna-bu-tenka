@@ -253,31 +253,33 @@ h1.brand {
 .map-legend i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #1a120c; display: inline-block; }
 .node {
   position: absolute;
-  transform: translate(-50%, -50%);
-  min-width: 44px;
-  min-height: 44px;
-  padding: 3px 7px;
-  border: 1.5px solid var(--ink);
-  border-radius: 8px;
-  background: rgba(247, 237, 216, 0.94);
+  transform: translate(-50%, -50%) scale(var(--inv, 1));
+  min-width: 0;
+  min-height: 0;
+  padding: 1px 4px;
+  border: 1px solid var(--ink);
+  border-radius: 5px;
+  background: rgba(247, 237, 216, 0.78);
   color: var(--ink);
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   z-index: 2;
 }
-.node .pip { width: 12px; height: 12px; border-radius: 50%; background: var(--house, #5a4636); border: 1.5px solid #1a120c; flex: none; }
+/* 視覺標籤縮小，點擊範圍仍維持約 44px */
+.node::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+.node .pip { width: 8px; height: 8px; border-radius: 50%; background: var(--house, #5a4636); border: 1px solid #1a120c; flex: none; }
 .node .nm-wrap { display: flex; flex-direction: column; align-items: flex-start; }
-.node .nm { font-size: 15px; letter-spacing: 0.04em; line-height: 1.1; font-weight: 600; display: block; white-space: nowrap; }
+.node .nm { font-size: 11px; letter-spacing: 0.02em; line-height: 1.1; font-weight: 600; display: block; white-space: nowrap; }
 .node .sub { font-size: 14px; letter-spacing: 0.02em; opacity: 0.8; display: block; white-space: nowrap; }
-.node.mine { box-shadow: 0 0 0 3px var(--seal); }
-.node.ally { box-shadow: 0 0 0 3px var(--gold); }
-.node.vassal { box-shadow: 0 0 0 3px var(--gold); border-style: dashed; }
-.node.on { z-index: 4; outline: 3px solid #f4efe2; }
-.node .mark { position: absolute; top: -8px; right: -8px; background: var(--seal); color: #fff; font-size: 12px; min-width: 22px; height: 20px; padding: 0 4px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
-.node .mark.delegate { right: auto; left: -8px; background: #1c140e; }
+.node.mine { box-shadow: 0 0 0 2px var(--seal); }
+.node.ally { box-shadow: 0 0 0 2px var(--gold); }
+.node.vassal { box-shadow: 0 0 0 2px var(--gold); border-style: dashed; }
+.node.on { z-index: 4; outline: 2px solid #f4efe2; background: rgba(247, 237, 216, 0.96); }
+.node .mark { position: absolute; top: -11px; right: -6px; background: var(--seal); color: #fff; font-size: 10px; min-width: 16px; height: 14px; padding: 0 3px; border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+.node .mark.delegate { right: auto; left: -6px; background: #1c140e; }
 .sheet {
   width: min(420px, 38vw);
   flex: none;
@@ -305,6 +307,9 @@ h1.brand {
   background: #f7edd8;
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
 }
+.cmd-dock.tall { max-height: 62%; }
+.cmd-dock.tall .batch-live { display: contents; }
+.cmd-dock.tall .batch-live .row-actions { position: sticky; bottom: calc(-8px - env(safe-area-inset-bottom)); background: #f7edd8; padding: 6px 0 8px; z-index: 1; }
 .cmd-dock .row-actions { margin: 0; }
 .cmd-dock p { margin: 4px 0 0; font-size: 15px; }
 .cmd-dock .warn { color: var(--seal-deep); font-weight: 600; }
@@ -942,14 +947,24 @@ h1.brand {
       roadKey[r.a + "|" + r.b] = r.d;
       roadKey[r.b + "|" + r.a] = r.d;
     });
-    const lines = state.routes
-      .map((pair) => {
-        const d = roadKey[pair[0] + "|" + pair[1]];
-        if (!d) return "";
-        const hot = selectedId && (pair[0] === selectedId || pair[1] === selectedId);
-        return '<path d="' + d + '" stroke="' + (hot ? "#8a2e28" : "#6a5340") + '" stroke-width="' + (hot ? 3.4 : 1.7) + '" opacity="' + (hot ? 0.9 : 0.55) + '"/>';
-      })
-      .join("");
+    const halos = [];
+    const cores = [];
+    const hots = [];
+    state.routes.forEach((pair) => {
+      const d = roadKey[pair[0] + "|" + pair[1]];
+      if (!d) return;
+      const hot = selectedId && (pair[0] === selectedId || pair[1] === selectedId);
+      (hot ? hots : cores).push(d);
+      halos.push(d);
+    });
+    /* 路線以螢幕像素為單位（non-scaling-stroke），縮放地圖時粗細不變；外圈淡色光暈讓它在任何地形上都看得清楚 */
+    const lines =
+      '<g class="routes" vector-effect="non-scaling-stroke">' +
+      '<path class="route-halo" d="' + halos.join(" ") + '"/>' +
+      '<path class="route" d="' + cores.join(" ") + '"/>' +
+      '<path class="route route-hot-halo" d="' + hots.join(" ") + '"/>' +
+      '<path class="route route-hot" d="' + hots.join(" ") + '"/>' +
+      "</g>";
     const terr = Object.keys(ART.territories)
       .map((id) => {
         const c = state.castles[id];
@@ -987,6 +1002,11 @@ h1.brand {
       ".inset-title{font-size:16px;fill:#2c251c;letter-spacing:.3em}" +
       ".compass-n{font-size:16px;fill:#2c251c}" +
       ".scale-label{font-size:13px;fill:#2c251c}" +
+      ".routes path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}" +
+      ".route-halo{stroke:#f6edd5;stroke-width:calc(7px * var(--inv, 1));opacity:.9}" +
+      ".route{stroke:#35261a;stroke-width:calc(3.2px * var(--inv, 1))}" +
+      ".route-hot-halo{stroke:#f6edd5;stroke-width:calc(8.5px * var(--inv, 1));opacity:.95}" +
+      ".route-hot{stroke:#a3231c;stroke-width:calc(4.6px * var(--inv, 1))}" +
       "</style></defs>" +
       '<rect width="' +
       M.w +
@@ -2157,6 +2177,74 @@ function syncLords() {
     if (!h || !h.alive) return { error: "此家已滅亡" };
     return { c, h, error: "" };
   }
+  function sortieTargetError(c, h, target) {
+    if (!target || !isNeighbor(c.id, target.id)) return "只能攻打相鄰城池";
+    if (target.houseId === h.id) return "那是我方城池";
+    const th = house(target.houseId);
+    if (!th || !th.alive) return "對方已不存在";
+    if (th.vassalOf === h.id) return "不能攻打自己的屬國";
+    if (h.vassalOf === th.id) return "身為屬國，須先獨立才能攻打主家";
+    return "";
+  }
+  function sortieActorError(c, h, g) {
+    if (!g || g.castleId !== c.id || g.houseId !== h.id || g.ronin) return "出征武將須在本城";
+    if (g.acted) return g.name + "本季已行動";
+    if (g.troops <= 0) return g.name + "沒有兵力";
+    return "";
+  }
+  function sortieBatchForecast(castleId, ids, params) {
+    params = params || {};
+    ids = Array.from(new Set(ids || []));
+    const ctx = specialBatchContext(castleId);
+    const c = ctx.c, h = ctx.h;
+    const out = {
+      ok: false, error: ctx.error, lines: [], ids,
+      goldCost: 0, riceCost: 0, gold: h ? h.gold : 0,
+      rice: h ? h.rice : 0, fiefCost: 0, fiefAvailable: 0,
+      totalTroops: 0, defTroops: 0, defDefense: 0,
+      atkPower: 0, defPower: 0, allied: false, targetOk: false,
+      strength: ""
+    };
+    const target = state && state.castles[params.target];
+    if (!out.error) {
+      const targets = neighbors(c.id).map(id => state.castles[id])
+        .filter(n => !sortieTargetError(c, h, n));
+      if (params.target == null) out.error = targets.length ? "先選目標城" : "沒有相鄰的敵城";
+      else out.error = sortieTargetError(c, h, target);
+    }
+    const globalError = out.error;
+    if (!globalError) {
+      out.targetOk = true;
+      const defs = gensIn(target.id, target.houseId).filter(g => g.troops > 0);
+      out.defTroops = defs.reduce((sum, g) => sum + g.troops, 0);
+      out.defDefense = target.defense;
+      out.defPower = groupPower(defs);
+      out.allied = !!allied(h.id, target.houseId);
+    }
+    const attackers = [];
+    for (const id of ids) {
+      const g = gen(id);
+      const error = globalError || sortieActorError(c, h, g);
+      const line = { id, ok: !error, label: "", error, gain: 0, cost: 0, rice: 0 };
+      if (error) {
+        if (!out.error) out.error = error;
+      } else {
+        line.label = "帶兵 " + g.troops.toLocaleString("en-US");
+        out.totalTroops += g.troops;
+        attackers.push(g);
+      }
+      out.lines.push(line);
+    }
+    out.atkPower = groupPower(attackers);
+    if (out.targetOk && ids.length && !out.error && out.defTroops > 0) {
+      out.strength = out.atkPower >= out.defPower * 1.3 ? "兵力占優" :
+        out.atkPower < out.defPower * 0.8 ? "兵力吃緊" : "勢均力敵";
+    }
+    if (!out.error && !ids.length) out.error = "請選擇出征的武將";
+    out.ok = !out.error;
+    return out;
+  }
+
 
   function batchRewardRecipientError(c, h, g) {
     if (!g || g.ronin || g.houseId !== h.id) return "請選擇自家武將";
@@ -2275,6 +2363,7 @@ function syncLords() {
     return { ok: !error, count, error, message };
   }
   function batchForecast(castleId, type, ids, params) {
+    if (type === "sortie") return sortieBatchForecast(castleId, ids, params);
     if (type === "move" || type === "reward") return specialBatchForecast(castleId, type, ids, params);
     const real = state && state.castles[castleId];
     const h = real && house(real.houseId);
@@ -5361,6 +5450,7 @@ function syncLords() {
   function commandStat(cmd) {
     if (cmd === "recruit" || cmd === "train" || cmd === "fortify") return "lea";
     if (cmd === "plot") return "int";
+    if (cmd === "sortie") return "lea";
     return "pol";
   }
   const BATCH_CMDS = [
@@ -5372,13 +5462,14 @@ function syncLords() {
     ["rest", "休養"],
     ["move", "移動"],
     ["reward", "封賞"],
+    ["sortie", "出兵"],
   ];
 
   function newBatch(cmd) {
-    return { cmd: cmd || "", ids: [], target: null, kind: null, amount: null };
+    return { cmd: cmd || "", ids: [], target: null, kind: null, amount: null, confirmed: false };
   }
   function batchIsSpecial() {
-    return !!ui.batch && (ui.batch.cmd === "move" || ui.batch.cmd === "reward");
+    return !!ui.batch && (ui.batch.cmd === "move" || ui.batch.cmd === "reward" || ui.batch.cmd === "sortie");
   }
   function batchDestinations(c) {
     if (!c) return [];
@@ -5386,9 +5477,24 @@ function syncLords() {
     return NB.neighbors(c.id).map(id => s.castles[id])
       .filter(n => n && n.houseId === s.playerHouse);
   }
+  function batchSortieTargets(c) {
+    if (!c) return [];
+    const s = S();
+    return NB.neighbors(c.id).map(id => s.castles[id]).filter(n => {
+      if (!n || n.houseId === c.houseId) return false;
+      // 空名單必定 ok=false；targetOk 專門表示目標及命令環境合法。
+      return NB.batchForecast(c.id, "sortie", [], { target: n.id }).targetOk;
+    });
+  }
+
   function batchOptionsError(c) {
     const b = ui.batch;
     if (!b || !b.cmd) return "先點一道命令";
+    if (b.cmd === "sortie") {
+      const targets = batchSortieTargets(c);
+      if (!targets.length) return "沒有相鄰的敵城";
+      if (!targets.some(n => n.id === b.target)) return "先選目標城";
+    }
     if (b.cmd === "move") {
       const dests = batchDestinations(c);
       if (!dests.length) return "沒有相鄰的我方城";
@@ -5401,6 +5507,17 @@ function syncLords() {
   function batchOptions(c) {
     const b = ui.batch;
     if (!b) return "";
+    if (b.cmd === "sortie") {
+      const targets = batchSortieTargets(c);
+      if (!targets.length) return '<p class="warn">沒有相鄰的敵城</p>';
+      const s = S();
+      return '<p>選擇目標城：</p><div class="chip-row" style="flex-wrap:wrap">' + targets.map(n =>
+        '<button class="chip' + (b.target === n.id ? ' on' : '') +
+        '" data-act="batch-target" data-id="' + esc(String(n.id)) + '">' +
+        esc(n.name + '（' + s.houses[n.houseId].name + '）') +
+        (NB.allied(c.houseId, n.houseId) ? ' 同盟' : '') + '</button>'
+      ).join('') + '</div>';
+    }
     if (b.cmd === "move") {
       const dests = batchDestinations(c);
       if (!dests.length) return '<p class="warn">沒有相鄰的我方城</p>';
@@ -5447,6 +5564,11 @@ function syncLords() {
   }
   function visibleGenerals(c) {
     if (!batchIsSpecial()) return visibleGeneralsLegacy(c);
+    if (ui.batch.cmd === "sortie") {
+      return Object.values(S().generals)
+        .filter(g => g.castleId === c.id && g.houseId === c.houseId && !g.ronin && !g.acted)
+        .sort((a, b) => sortValue(b, commandStat("sortie")) - sortValue(a, commandStat("sortie")));
+    }
     const reward = ui.batch.cmd === "reward";
     const h = S().houses[c.houseId];
     const key = commandStat(ui.batch.cmd);
@@ -5460,7 +5582,19 @@ function syncLords() {
     const selected = new Set(b.ids || []);
     const ordered = visibleGenerals(c).filter(g => b.cmd === "reward" || !g.acted);
     const chosen = ordered.filter(g => selected.has(g.id)).map(g => g.id);
-    const forecast = ids => NB.batchForecast(c.id, b.cmd, ids, b);
+    // 保留失效的已選 ID，讓 forecast 拒絕整批，而非悄悄少派人。
+    if (b.cmd === "sortie") {
+      for (const id of selected) if (!chosen.includes(id)) chosen.push(id);
+    }
+    const forecast = ids => {
+      const result = NB.batchForecast(c.id, b.cmd, ids, b);
+      if (b.cmd === "sortie") {
+        for (const line of result.lines || []) {
+          if (line.ok) line.label = "帶兵 " + fmt(S().generals[line.id].troops);
+        }
+      }
+      return result;
+    };
     const preview = forecast(chosen);
     const byId = Object.create(null);
     (preview.lines || []).forEach(line => { byId[line.id] = line; });
@@ -5535,7 +5669,7 @@ function syncLords() {
       const on = ui.batch.cmd === pair[0] ? " on" : "";
       return '<button class="chip' + on + '" data-act="batch-cmd" data-cmd="' + pair[0] + '">' + pair[1] + '</button>';
     }).join('');
-    return '<div class="chip-row">' + cmds + '</div>' + batchOptions(c) +
+    return '<div class="chip-row" style="flex-wrap:wrap">' + cmds + '</div>' + batchOptions(c) +
       (ui.batch.cmd ? '<p class="drag-hint">橫滑可連續圈選。上下滑仍會捲動列表。</p>' : '') +
       '<div class="batch-live">' + batchLiveHTML(info, info.preview) + '</div>';
   }
@@ -5579,6 +5713,27 @@ function syncLords() {
     if (!batchIsSpecial()) return batchLiveHTMLLegacy(info, preview);
     const b = ui.batch;
     const n = (info.chosen || []).length;
+    if (b.cmd === "sortie") {
+      const bits = ['出征 ' + n + ' 人，合計兵力 ' + fmt(preview ? preview.totalTroops : 0)];
+      if (preview && preview.targetOk) {
+        const target = S().castles[b.target];
+        const name = esc(target.name + '（' + S().houses[target.houseId].name + '）');
+        bits.push(name + (preview.defTroops === 0 ? '守軍空虛' :
+          '守軍約 ' + fmt(Math.round(preview.defTroops / 50) * 50) + ' 人') +
+          '，城防 ' + fmt(preview.defDefense));
+        if (preview.strength) bits.push(esc(preview.strength));
+      }
+      let sum = '<p class="sortie-sum">' + bits.join('　｜　') + '</p>';
+      if (preview && preview.targetOk && preview.allied) sum += '<p class="warn">對方為同盟，出兵將破棄同盟</p>';
+      if (preview && !preview.ok && !(n === 0 && preview.targetOk)) sum += '<p class="warn">' + esc(preview.error) + '</p>';
+      const ready = !!preview && preview.ok && n > 0;
+      const warning = ready && preview.allied && b.confirmed;
+      return sum + '<div class="row-actions" style="margin-top:6px"><button class="btn" data-act="batch-all">全選</button>' +
+        '<button class="btn" data-act="batch-off">單選</button>' +
+        '<button class="btn primary' + (warning ? ' warn' : '') + '" data-act="batch-confirm"' +
+        (warning ? ' style="outline:2px solid currentColor;outline-offset:2px"' : '') +
+        (ready ? '' : ' disabled') + '>出兵（' + n + ' 人）</button></div>';
+    }
     let sum = '<p>已選 ' + n + ' 人。';
     if (b.cmd === "move") {
       const dest = S().castles[b.target];
@@ -5613,6 +5768,10 @@ function syncLords() {
   }
   function batchCanPick(g) {
     if (!ui.batch || !ui.batch.cmd || !g || g.ronin || g.castleId !== ui.castleId) return false;
+    if (ui.batch.cmd === "sortie") {
+      const c = S().castles[ui.castleId];
+      return !!c && g.houseId === c.houseId && !g.acted && g.troops > 0;
+    }
     if (ui.batch.cmd === "reward") return g.id !== S().houses[g.houseId].daimyoId;
     return !g.acted;
   }
@@ -5636,7 +5795,13 @@ function syncLords() {
       return;
     }
     const g = S().generals[id];
-    if (!batchCanPick(g)) return;
+    if (!batchCanPick(g)) {
+      if (ui.batch.cmd === "sortie") {
+        const p = NB.batchForecast(c.id, "sortie", [id], ui.batch);
+        if (p.error) toast(p.error);
+      }
+      return;
+    }
     const ids = ui.batch.ids || [];
     const at = ids.indexOf(id);
     if (at >= 0) ids.splice(at, 1);
@@ -5651,6 +5816,7 @@ function syncLords() {
       ids.push(id);
     }
     ui.batch.ids = ids;
+    if (ui.batch.cmd === "sortie") ui.batch.confirmed = false;
     paintBatch();
   }
   function sheetHTML(c) {
@@ -5750,7 +5916,7 @@ function syncLords() {
       (mine ? "" : "<p>" + esc(NB.advice(c.id)) + "</p>") +
       tut +
       "</div>" +
-      (mine ? '<div class="cmd-dock" data-scroll="dock-' + c.id + '">' + tools + dockHTML(c) + "</div>" : "")
+      (mine ? '<div class="cmd-dock' + (ui.batch && ui.batch.cmd === "sortie" ? " tall" : "") + '" data-scroll="dock-' + c.id + '">' + tools + dockHTML(c) + "</div>" : "")
     );
   }
   function commandGrid(c) {
@@ -6456,6 +6622,7 @@ function syncLords() {
     if (!world) return;
     clampMap();
     const v = ui.mapView;
+    world.style.setProperty("--inv", (1 / v.z).toFixed(4));
     world.style.transform = "translate(" + v.x.toFixed(1) + "px," + v.y.toFixed(1) + "px) scale(" + v.z.toFixed(3) + ")";
   }
   function fitMap() {
@@ -6628,6 +6795,18 @@ function syncLords() {
       return;
     }
 
+    if (act === "batch-target") {
+      if (!ui.batch || ui.batch.cmd !== "sortie") return;
+      const c = S().castles[ui.castleId];
+      const target = batchSortieTargets(c).find(n => String(n.id) === el.dataset.id);
+      if (!target) return;
+      if (ui.batch.target !== target.id) {
+        ui.batch.target = target.id;
+        ui.batch.confirmed = false;
+      }
+      render();
+      return;
+    }
     if (act === "batch-dest" || act === "batch-reward-gold" || act === "batch-reward-fief") {
       if (!ui.batch) return;
       const b = ui.batch;
@@ -6648,6 +6827,20 @@ function syncLords() {
       return;
     }
 
+    if (act === "batch-all" && ui.batch && ui.batch.cmd === "sortie") {
+      const c = S().castles[ui.castleId];
+      const err = batchOptionsError(c);
+      if (err) { toast(err); return; }
+      const b = ui.batch;
+      const ids = visibleGenerals(c).filter(g => batchCanPick(g)).map(g => g.id);
+      const preview = NB.batchForecast(c.id, "sortie", ids, b);
+      const next = preview.lines.filter(line => line.ok).map(line => line.id);
+      const prev = new Set(b.ids || []);
+      if (prev.size !== next.length || next.some(id => !prev.has(id))) b.confirmed = false;
+      b.ids = next;
+      paintBatch();
+      return;
+    }
     if (act === "batch-all" && batchIsSpecial()) {
       const c = S().castles[ui.castleId];
       const err = batchOptionsError(c);
@@ -6674,6 +6867,35 @@ function syncLords() {
       const preview = NB.batchForecast(c.id, ui.batch.cmd, ids);
       ui.batch.ids = (preview.lines || []).filter((line) => line.ok).map((line) => line.id);
       paintBatch();
+      return;
+    }
+    if (act === "batch-confirm" && ui.batch && ui.batch.cmd === "sortie") {
+      const c = S().castles[ui.castleId];
+      const b = ui.batch;
+      const info = batchLines(c);
+      const preview = info.preview;
+      if (!preview || !preview.ok || !info.chosen.length) {
+        b.confirmed = false;
+        toast((preview && preview.error) || "請選擇出征的武將");
+        paintBatch();
+        return;
+      }
+      if (preview.allied && !b.confirmed) {
+        b.confirmed = true;
+        toast("再點一次即破棄同盟並出兵");
+        paintBatch();
+        return;
+      }
+      const ids = preview.ids.slice();
+      const res = NB.command(c.id, "sortie", { generalIds: ids, target: b.target });
+      if (res.ok) {
+        ui.batch = null;
+        afterCommand(res);
+      } else {
+        b.confirmed = false;
+        toast(res.error);
+        render();
+      }
       return;
     }
     if (act === "batch-confirm" && batchIsSpecial()) {
@@ -7440,9 +7662,11 @@ function syncLords() {
     sweep.seen[id] = true;
     const ids = ui.batch.ids || [];
     const at = ids.indexOf(id);
+    const changed = (sweep.selectOn && at < 0) || (!sweep.selectOn && at >= 0);
     if (sweep.selectOn && at < 0) ids.push(id);
     if (!sweep.selectOn && at >= 0) ids.splice(at, 1);
     ui.batch.ids = ids;
+    if (changed && ui.batch.cmd === "sortie") ui.batch.confirmed = false;
     paintBatch();
   }
   function sweepAuto() {
@@ -7471,6 +7695,10 @@ function syncLords() {
     if (!ui.batch || !ui.batch.cmd) return;
     const card = e.target.closest && e.target.closest(".gen-card");
     if (!card) return;
+    if (ui.batch.cmd === "sortie" && !batchSweepReady()) {
+      toast(batchOptionsError(S().castles[ui.castleId]) || "先選目標城");
+      return;
+    }
     if (!batchCanPick(S().generals[card.dataset.id])) return;
     sweep.pointer = e.pointerId;
     sweep.id = card.dataset.id;
