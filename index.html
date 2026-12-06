@@ -2015,6 +2015,7 @@ function syncLords() {
     if (opt.ai && state.pending) return { ok: false, error: "忙碌" };
     const h = house(c.houseId);
     if (!h || !h.alive) return { ok: false, error: "此家已滅亡" };
+    if (type === "reward-batch") return executeBatchReward(c, h, params);
     if (type === "standby") {
       const g = gen(params.generalId);
       const err = checkActor(c, h, g, "rest");
@@ -2143,7 +2144,136 @@ function syncLords() {
     }
     return { ok: false, error: "沒有這道預估" };
   }
-  function batchForecast(castleId, type, ids) {
+  function specialBatchContext(castleId) {
+    if (!state) return { error: "沒有對局" };
+    if (state.phase === "over") return { error: "對局已結束" };
+    const c = state.castles[castleId];
+    if (!c) return { error: "找不到城" };
+    if (c.houseId !== state.playerHouse) return { error: "不是我方城池" };
+    if (state.pending) return { error: "請先處理眼前之事" };
+    const h = house(c.houseId);
+    if (!h || !h.alive) return { error: "此家已滅亡" };
+    return { c, h, error: "" };
+  }
+
+  function batchRewardRecipientError(c, h, g) {
+    if (!g || g.ronin || g.houseId !== h.id) return "請選擇自家武將";
+    if (g.id === h.daimyoId) return "不能封賞自己";
+    if (g.castleId !== c.id) return "她不在這座城";
+    return "";
+  }
+
+  function specialBatchForecast(castleId, type, ids, params) {
+    params = params || {};
+    ids = Array.from(new Set(ids || []));
+    const ctx = specialBatchContext(castleId);
+    const c = ctx.c, h = ctx.h;
+    const out = {
+      ok: false, error: ctx.error, lines: [], ids,
+      goldCost: 0, riceCost: 0, gold: h ? h.gold : 0,
+      rice: h ? h.rice : 0, fiefCost: 0, fiefAvailable: 0
+    };
+    const reward = type === "reward";
+    const fief = reward && params.kind === "fief";
+    const gold = reward && params.kind === "gold" && [80, 160, 240].includes(params.amount);
+    let dest = null;
+    if (!out.error && !reward) {
+      const dests = neighbors(c.id).map(id => state.castles[id])
+        .filter(n => n && n.houseId === h.id);
+      dest = state.castles[params.target];
+      if (!dests.length) out.error = "沒有相鄰的我方城";
+      else if (!params.target) out.error = "先選目的地";
+      else if (!dest || !isNeighbor(c.id, dest.id)) out.error = "只能移往相鄰城池";
+      else if (dest.houseId !== h.id) out.error = "目的地不是我方城池";
+    }
+    if (!out.error && reward) {
+      out.error = checkActor(c, h, gen(h.daimyoId), "reward");
+      if (!out.error && !fief && !gold) out.error = "先選封賞額度";
+    }
+    if (h && reward) {
+      out.fiefAvailable = Math.max(0, fiefPool(h.id) + 30 - fiefUsed(h.id));
+      out.goldCost = gold ? params.amount * ids.length : 0;
+      out.fiefCost = fief ? 300 * ids.length : 0;
+    }
+    const globalError = out.error;
+    let validCount = 0;
+    for (const id of ids) {
+      const g = gen(id);
+      let error = globalError;
+      const line = { id, ok: false, gain: 0, cost: 0, rice: 0 };
+      if (!error) error = reward ? batchRewardRecipientError(c, h, g) : checkActor(c, h, g, "move");
+      if (!error && !reward && g.castleId !== c.id) error = "她不在這座城";
+      if (!error && reward) {
+        const needed = validCount + 1;
+        if (gold && needed * params.amount > h.gold) error = "金錢不足";
+        if (fief && needed * 300 > out.fiefAvailable) error = "可分配的知行不足";
+      }
+      if (error) {
+        line.error = error;
+        if (!out.error) out.error = error;
+      } else {
+        validCount++;
+        line.ok = true;
+        if (!reward) {
+          line.label = "移往" + dest.name;
+        } else {
+          const before = g.grievance || 0;
+          const after = Math.max(0, before - (fief ? 3 : 2));
+          const projected = Object.assign({}, g, {
+            rewards: g.rewards + (fief ? 100 : params.amount),
+            grievance: after,
+            fief: fief ? g.fief + 300 : g.fief
+          });
+          const oldL = loyaltyOf(g), newL = loyaltyOf(projected);
+          line.gain = newL - oldL;
+          line.cost = gold ? params.amount : 0;
+          line.label = "忠 " + oldL + "→" + newL + "（不滿 " + (after - before) + "）";
+        }
+      }
+      out.lines.push(line);
+    }
+    if (!globalError && reward) {
+      if (gold && out.goldCost > out.gold) {
+        out.error = "金錢不足：需要 " + out.goldCost + " 貫，現有 " + out.gold + " 貫。請少選幾位。";
+      } else if (fief && out.fiefCost > out.fiefAvailable) {
+        out.error = "可分配的知行不足：需要 " + out.fiefCost + " 石，可分配 " + out.fiefAvailable + " 石。請少選幾位。";
+      }
+    }
+    out.ok = !out.error;
+    return out;
+  }
+
+  function executeBatchReward(c, h, params) {
+    const ids = Array.from(new Set(Array.isArray(params.ids) ? params.ids : []));
+    const giver = gen(h.daimyoId);
+    const err = checkActor(c, h, giver, "reward");
+    if (err) return { ok: false, error: err, count: 0 };
+    if (!ids.length) return { ok: false, error: "請選擇受賞者", count: 0 };
+    if (params.kind !== "fief" && !(params.kind === "gold" && [80, 160, 240].includes(params.amount))) {
+      return { ok: false, error: "先選封賞額度", count: 0 };
+    }
+    let count = 0, error = "", message = "";
+    try {
+      for (const id of ids) {
+        error = batchRewardRecipientError(c, h, gen(id));
+        if (error) break;
+        const res = cmdReward(c, h, giver, {
+          targetId: id, kind: params.kind, amount: params.amount
+        });
+        if (!res.ok) { error = res.error; break; }
+        count++;
+        message = res.message;
+      }
+    } finally {
+      if (count > 0) {
+        spend(giver, "reward");
+        syncLords();
+      }
+    }
+    return { ok: !error, count, error, message };
+  }
+  function batchForecast(castleId, type, ids, params) {
+    if (type === "move" || type === "reward") return specialBatchForecast(castleId, type, ids, params);
     const real = state && state.castles[castleId];
     const h = real && house(real.houseId);
     if (!real || !h) return { ok: false, error: "找不到城", lines: [] };
@@ -5184,7 +5314,54 @@ function syncLords() {
     ["train", "訓練"],
     ["fortify", "築城"],
     ["rest", "休養"],
+    ["move", "移動"],
+    ["reward", "封賞"],
   ];
+
+  function newBatch(cmd) {
+    return { cmd: cmd || "", ids: [], target: null, kind: null, amount: null };
+  }
+  function batchIsSpecial() {
+    return !!ui.batch && (ui.batch.cmd === "move" || ui.batch.cmd === "reward");
+  }
+  function batchDestinations(c) {
+    if (!c) return [];
+    const s = S();
+    return NB.neighbors(c.id).map(id => s.castles[id])
+      .filter(n => n && n.houseId === s.playerHouse);
+  }
+  function batchOptionsError(c) {
+    const b = ui.batch;
+    if (!b || !b.cmd) return "先點一道命令";
+    if (b.cmd === "move") {
+      const dests = batchDestinations(c);
+      if (!dests.length) return "沒有相鄰的我方城";
+      if (!dests.some(n => n.id === b.target)) return "先選目的地";
+    }
+    if (b.cmd === "reward" && b.kind !== "fief" &&
+        !(b.kind === "gold" && [80, 160, 240].includes(b.amount))) return "先選封賞額度";
+    return "";
+  }
+  function batchOptions(c) {
+    const b = ui.batch;
+    if (!b) return "";
+    if (b.cmd === "move") {
+      const dests = batchDestinations(c);
+      if (!dests.length) return '<p class="warn">沒有相鄰的我方城</p>';
+      return '<p>選擇目的地：</p><div class="chip-row">' + dests.map(n =>
+        '<button class="chip' + (b.target === n.id ? ' on' : '') +
+        '" data-act="batch-dest" data-id="' + esc(String(n.id)) + '">' + esc(n.name) + '</button>'
+      ).join('') + '</div>';
+    }
+    if (b.cmd === "reward") {
+      return '<p>選擇封賞額度：</p><div class="chip-row">' + [80, 160, 240].map(amount =>
+        '<button class="chip' + (b.kind === "gold" && b.amount === amount ? ' on' : '') +
+        '" data-act="batch-reward-gold" data-amount="' + amount + '">賞金 ' + amount + ' 貫</button>'
+      ).join('') + '<button class="chip' + (b.kind === "fief" ? ' on' : '') +
+        '" data-act="batch-reward-fief">加增知行 300 石</button></div>';
+    }
+    return "";
+  }
   function chipRow(items, act, current) {
     return (
       '<div class="chip-row">' +
@@ -5197,7 +5374,7 @@ function syncLords() {
       "</div>"
     );
   }
-  function visibleGenerals(c) {
+  function visibleGeneralsLegacy(c) {
     const list = stationedGenerals(c).slice();
     const filter = ui.batch ? "idle" : ui.genFilter;
     const filtered = list.filter((g) => {
@@ -5212,29 +5389,37 @@ function syncLords() {
     });
     return filtered;
   }
+  function visibleGenerals(c) {
+    if (!batchIsSpecial()) return visibleGeneralsLegacy(c);
+    const reward = ui.batch.cmd === "reward";
+    const h = S().houses[c.houseId];
+    const key = commandStat(ui.batch.cmd);
+    return stationedGenerals(c)
+      .filter((g) => (reward ? g.id !== h.daimyoId : !g.acted))
+      .sort((a, b) => sortValue(b, key) - sortValue(a, key));
+  }
   function batchLines(c) {
     if (!ui.batch || !ui.batch.cmd) return { byId: {}, preview: null };
-    const selected = new Set(ui.batch.ids || []);
-    const ordered = visibleGenerals(c).filter((g) => !g.acted);
-    const chosen = ordered.filter((g) => selected.has(g.id)).map((g) => g.id);
-    const preview = NB.batchForecast(c.id, ui.batch.cmd, chosen);
-    const byId = {};
-    (preview.lines || []).forEach((line) => {
-      byId[line.id] = line;
-    });
-    const end = preview;
-    ordered.forEach((g) => {
+    const b = ui.batch;
+    const selected = new Set(b.ids || []);
+    const ordered = visibleGenerals(c).filter(g => b.cmd === "reward" || !g.acted);
+    const chosen = ordered.filter(g => selected.has(g.id)).map(g => g.id);
+    const forecast = ids => NB.batchForecast(c.id, b.cmd, ids, b);
+    const preview = forecast(chosen);
+    const byId = Object.create(null);
+    (preview.lines || []).forEach(line => { byId[line.id] = line; });
+    ordered.forEach(g => {
       if (byId[g.id]) return;
-      const extra = NB.batchForecast(c.id, ui.batch.cmd, chosen.concat(g.id));
+      const extra = forecast(chosen.concat(g.id));
       const line = (extra.lines || [])[chosen.length];
       if (line) byId[g.id] = line;
     });
-    return { byId: byId, preview: end, chosen: chosen };
+    return { byId, preview, chosen };
   }
   function generalCard(c, g, line) {
     const selected = ui.batch && (ui.batch.ids || []).indexOf(g.id) >= 0;
     const focused = !ui.batch && ui.focus === g.id;
-    const cls = ["gen-card", g.acted ? "done" : "", selected || focused ? "on" : ""].filter(Boolean).join(" ");
+    const cls = ["gen-card", g.acted && !(ui.batch && ui.batch.cmd === "reward") ? "done" : "", selected || focused ? "on" : ""].filter(Boolean).join(" ");
     const forecast = ui.batch && ui.batch.cmd ? '<b class="fc">' + esc(line && line.label ? line.label : line && line.error ? line.error : "—") + "</b>" : "";
     return (
       '<button class="' +
@@ -5288,27 +5473,20 @@ function syncLords() {
     const s = S();
     if (!c || c.houseId !== s.playerHouse) return "";
     if (ui.pick) return pickerHTML(c);
-    if (ui.batch) {
-      const info = batchLines(c);
-      const preview = info.preview;
-      const cmds = BATCH_CMDS.map((pair) => {
-        const on = ui.batch.cmd === pair[0] ? " on" : "";
-        return '<button class="chip' + on + '" data-act="batch-cmd" data-cmd="' + pair[0] + '">' + pair[1] + "</button>";
-      }).join("");
-      return (
-        '<div class="chip-row">' +
-        cmds +
-        "</div>" +
-        (ui.batch.cmd ? '<p class="drag-hint">橫滑可連續圈選。上下滑仍會捲動列表。</p>' : "") +
-        '<div class="batch-live">' +
-        batchLiveHTML(info, preview) +
-        "</div>"
-      );
-    }
+  if (ui.batch) {
+    const info = batchLines(c);
+    const cmds = BATCH_CMDS.map(pair => {
+      const on = ui.batch.cmd === pair[0] ? " on" : "";
+      return '<button class="chip' + on + '" data-act="batch-cmd" data-cmd="' + pair[0] + '">' + pair[1] + '</button>';
+    }).join('');
+    return '<div class="chip-row">' + cmds + '</div>' + batchOptions(c) +
+      (ui.batch.cmd ? '<p class="drag-hint">橫滑可連續圈選。上下滑仍會捲動列表。</p>' : '') +
+      '<div class="batch-live">' + batchLiveHTML(info, info.preview) + '</div>';
+  }
     if (ui.focus) return commandGrid(c);
     return '<div class="row-actions"><button class="btn primary" data-act="batch-on">先選命令</button></div>';
   }
-  function batchLiveHTML(info, preview) {
+  function batchLiveHTMLLegacy(info, preview) {
     let sum = "<p>先點一道命令，再點卡片或按全選。</p>";
     if (ui.batch && ui.batch.cmd && preview) {
       const gain = (preview.lines || []).reduce((n, line) => n + (line.ok ? line.gain : 0), 0);
@@ -5341,6 +5519,26 @@ function syncLords() {
       sum
     );
   }
+  function batchLiveHTML(info, preview) {
+    if (!batchIsSpecial()) return batchLiveHTMLLegacy(info, preview);
+    const b = ui.batch;
+    const n = (info.chosen || []).length;
+    let sum = '<p>已選 ' + n + ' 人。';
+    if (b.cmd === "move") {
+      const dest = S().castles[b.target];
+      if (dest) sum += '目的地：' + esc(dest.name) + '。';
+    } else if (preview && b.kind === "gold") {
+      sum += '合計賞金 ' + fmt(preview.goldCost) + ' 貫。現有金錢 ' + fmt(preview.gold) + ' 貫。';
+    } else if (preview && b.kind === "fief") {
+      sum += '需要知行 ' + fmt(preview.fiefCost) + ' 石。可分配 ' + fmt(preview.fiefAvailable) + ' 石。';
+    }
+    sum += '</p>';
+    if (preview && !preview.ok) sum += '<p class="warn">' + esc(preview.error) + '</p>';
+    const ready = !!preview && preview.ok && n > 0;
+    return '<div class="row-actions"><button class="btn" data-act="batch-all">全選</button>' +
+      '<button class="btn" data-act="batch-off">單選</button>' +
+      '<button class="btn primary" data-act="batch-confirm"' + (ready ? '' : ' disabled') + '>確定</button></div>' + sum;
+  }
   function paintBatch() {
     const c = S().castles[ui.castleId];
     if (!c || !ui.batch) return;
@@ -5357,17 +5555,45 @@ function syncLords() {
     const live = document.querySelector(".batch-live");
     if (live) live.innerHTML = batchLiveHTML(info, info.preview);
   }
+  function batchCanPick(g) {
+    if (!ui.batch || !ui.batch.cmd || !g || g.ronin || g.castleId !== ui.castleId) return false;
+    if (ui.batch.cmd === "reward") return g.id !== S().houses[g.houseId].daimyoId;
+    return !g.acted;
+  }
+  function batchSweepReady() {
+    const c = S().castles[ui.castleId];
+    if (batchIsSpecial()) {
+      if (batchOptionsError(c)) return false;
+      if (ui.batch.cmd === "reward" && !NB.batchForecast(c.id, "reward", [], ui.batch).ok) return false;
+    }
+    return true;
+  }
   function toggleBatchId(id) {
     if (!ui.batch || !ui.batch.cmd) {
       toast("先點一道命令");
       return;
     }
+    const c = S().castles[ui.castleId];
+    const err = batchOptionsError(c);
+    if (err) {
+      toast(err);
+      return;
+    }
     const g = S().generals[id];
-    if (!g || g.acted || g.castleId !== ui.castleId) return;
+    if (!batchCanPick(g)) return;
     const ids = ui.batch.ids || [];
     const at = ids.indexOf(id);
     if (at >= 0) ids.splice(at, 1);
-    else ids.push(id);
+    else {
+      if (ui.batch.cmd === "reward") {
+        const base = NB.batchForecast(c.id, "reward", [], ui.batch);
+        if (!base.ok) {
+          toast(base.error);
+          return;
+        }
+      }
+      ids.push(id);
+    }
     ui.batch.ids = ids;
     paintBatch();
   }
@@ -6310,7 +6536,7 @@ function syncLords() {
       return;
     }
     if (act === "batch-on") {
-      ui.batch = { cmd: "", ids: [] };
+      ui.batch = newBatch("");
       ui.focus = null;
       ui.pick = null;
       ui.genFilter = "idle";
@@ -6323,13 +6549,52 @@ function syncLords() {
       return;
     }
     if (act === "batch-cmd") {
-      if (!ui.batch) ui.batch = { cmd: "", ids: [] };
-      ui.batch.cmd = el.dataset.cmd;
-      ui.batch.ids = [];
-      ui.genSort = commandStat(el.dataset.cmd);
+      if (!ui.batch) return;
+      const cmd = el.dataset.cmd;
+      if (!BATCH_CMDS.some(pair => pair[0] === cmd)) return;
+      ui.batch = newBatch(cmd);
+      ui.genSort = commandStat(cmd);
       ui.focus = null;
       ui.pick = null;
       render();
+      return;
+    }
+
+    if (act === "batch-dest" || act === "batch-reward-gold" || act === "batch-reward-fief") {
+      if (!ui.batch) return;
+      const b = ui.batch;
+      const c = S().castles[ui.castleId];
+      if (act === "batch-dest") {
+        if (b.cmd !== "move") return;
+        const dest = batchDestinations(c).find(n => String(n.id) === el.dataset.id);
+        if (!dest) return;
+        b.target = dest.id;
+      } else {
+        if (b.cmd !== "reward") return;
+        const amount = Number(el.dataset.amount);
+        if (act === "batch-reward-gold" && ![80, 160, 240].includes(amount)) return;
+        b.kind = act === "batch-reward-fief" ? "fief" : "gold";
+        b.amount = b.kind === "fief" ? 300 : amount;
+      }
+      render();
+      return;
+    }
+
+    if (act === "batch-all" && batchIsSpecial()) {
+      const c = S().castles[ui.castleId];
+      const err = batchOptionsError(c);
+      if (err) { toast(err); return; }
+      const b = ui.batch;
+      const base = NB.batchForecast(c.id, b.cmd, [], b);
+      if (!base.ok) { toast(base.error); return; }
+      const ids = [];
+      for (const g of visibleGenerals(c)) {
+        const preview = NB.batchForecast(c.id, b.cmd, ids.concat(g.id), b);
+        const line = preview.lines[ids.length];
+        if (preview.ok && line && line.ok) ids.push(g.id);
+      }
+      b.ids = ids;
+      paintBatch();
       return;
     }
     if (act === "batch-all") {
@@ -6341,6 +6606,35 @@ function syncLords() {
       const preview = NB.batchForecast(c.id, ui.batch.cmd, ids);
       ui.batch.ids = (preview.lines || []).filter((line) => line.ok).map((line) => line.id);
       paintBatch();
+      return;
+    }
+    if (act === "batch-confirm" && batchIsSpecial()) {
+      const c = S().castles[ui.castleId];
+      const b = ui.batch;
+      const info = batchLines(c);
+      const preview = info.preview;
+      if (!preview || !preview.ok || !info.chosen.length) {
+        toast((preview && preview.error) || "請選擇武將");
+        paintBatch();
+        return;
+      }
+      let n = 0, error = "";
+      if (b.cmd === "reward") {
+        const res = NB.command(c.id, "reward-batch", {
+          ids: preview.ids, kind: b.kind, amount: b.amount
+        });
+        n = res.count || 0;
+        if (!res.ok) error = res.error;
+      } else {
+        for (const id of preview.ids) {
+          const res = NB.command(c.id, "move", { generalId: id, target: b.target });
+          if (!res.ok) { error = res.error; break; }
+          n++;
+        }
+      }
+      toast((b.cmd === "reward" ? "已封賞 " : "已移動 ") + n + " 人。" + (error || ""));
+      b.ids = [];
+      render();
       return;
     }
     if (act === "batch-confirm") {
@@ -7067,7 +7361,7 @@ function syncLords() {
     const id = card.dataset.id;
     if (!id || sweep.seen[id]) return;
     const g = S().generals[id];
-    if (!g || g.acted || g.castleId !== ui.castleId) return;
+    if (!batchCanPick(g) || !batchSweepReady()) return;
     sweep.seen[id] = true;
     const ids = ui.batch.ids || [];
     const at = ids.indexOf(id);
@@ -7101,7 +7395,8 @@ function syncLords() {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (!ui.batch || !ui.batch.cmd) return;
     const card = e.target.closest && e.target.closest(".gen-card");
-    if (!card || card.classList.contains("done")) return;
+    if (!card) return;
+    if (!batchCanPick(S().generals[card.dataset.id])) return;
     sweep.pointer = e.pointerId;
     sweep.id = card.dataset.id;
     sweep.mode = "pending";
