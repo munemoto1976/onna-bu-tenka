@@ -1390,8 +1390,8 @@ function syncLords() {
         color: h.color,
         blurb: h.blurb,
         daimyoId: h.daimyo,
-        gold: h.gold,
-        rice: h.rice,
+        gold: h.id === houseId ? h.gold * 5 : h.gold,
+        rice: h.id === houseId ? h.rice * 5 : h.rice,
         alive: true,
         vassalOf: null,
       };
