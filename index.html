@@ -1345,13 +1345,290 @@ function syncLords() {
     return Object.values(state.houses).filter((h) => h.alive);
   }
 
-  function storageGet() {
-    try {
-      if (typeof localStorage === "undefined") return null;
-      return localStorage;
-    } catch (e) {
-      return null;
+  const NBStorage = (function () {
+    const DB_NAME = "nb-tenka";
+    const STORE = "kv";
+    const cache = new Map();
+    let db = null;
+    let backend = null;
+    let initPromise = null;
+    let ready = false;
+    let estimatedUsage = null;
+    let estimateSeq = 0;
+
+    function legacyStorage() {
+      try {
+        return typeof localStorage === "undefined" ? null : localStorage;
+      } catch (e) {
+        return null;
+      }
     }
+
+    function errorMessage(e) {
+      const name = (e && e.name) || "";
+      const quota = name === "QuotaExceededError" ||
+        name === "NS_ERROR_DOM_QUOTA_REACHED" ||
+        /quota/i.test(String((e && e.message) || ""));
+      return quota ? QUOTA_MSG : "儲存失敗";
+    }
+
+    function report(e) {
+      storageError = errorMessage(e);
+    }
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        let request;
+        let abandoned = false;
+        try {
+          request = globalThis.indexedDB.open(DB_NAME, 1);
+        } catch (e) {
+          reject(e);
+          return;
+        }
+        request.onupgradeneeded = () => {
+          if (abandoned) {
+            request.transaction.abort();
+            return;
+          }
+          const connection = request.result;
+          if (!connection.objectStoreNames.contains(STORE)) {
+            connection.createObjectStore(STORE);
+          }
+        };
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => {
+          abandoned = true;
+          reject(new Error("IndexedDB open blocked"));
+        };
+        request.onsuccess = () => {
+          if (abandoned) {
+            request.result.close();
+            return;
+          }
+          resolve(request.result);
+        };
+      });
+    }
+
+    // 以 transaction.oncomplete 為成功依據，不能只等 request.onsuccess。
+    function transaction(mode, work) {
+      return new Promise((resolve, reject) => {
+        let tx;
+        let result;
+        let failure;
+        try {
+          tx = db.transaction(STORE, mode);
+          tx.oncomplete = () => resolve(result);
+          tx.onabort = () => reject(failure || tx.error || new Error("IndexedDB transaction aborted"));
+          tx.onerror = (event) => {
+            failure = event.target.error || tx.error || failure;
+            // 不呼叫 preventDefault：讓失敗的交易正常 abort。
+          };
+          const setResult = (value) => { result = value; };
+          const guard = (fn) => (event) => {
+            try { fn(event); } catch (e) {
+              failure = e;
+              try { tx.abort(); } catch (_) { reject(e); }
+            }
+          };
+          work(tx.objectStore(STORE), setResult, guard);
+        } catch (e) {
+          failure = e;
+          if (tx) {
+            try { tx.abort(); } catch (_) { reject(e); }
+          } else {
+            reject(e);
+          }
+        }
+      });
+    }
+
+    function readAll() {
+      return transaction("readonly", (store, done, guard) => {
+        const values = new Map();
+        const request = store.openCursor();
+        request.onsuccess = guard(() => {
+          const cursor = request.result;
+          if (!cursor) {
+            done(values);
+            return;
+          }
+          values.set(cursor.key, cursor.value);
+          cursor.continue();
+        });
+      });
+    }
+
+    function readKey(key) {
+      return transaction("readonly", (store, done, guard) => {
+        const request = store.get(key);
+        request.onsuccess = guard(() => done(request.result));
+      });
+    }
+
+    // get 與 put 必須在同一交易，避免遷移覆蓋已存在的 IDB 值。
+    function migrateKey(key, raw) {
+      return transaction("readwrite", (store, done, guard) => {
+        const request = store.get(key);
+        request.onsuccess = guard(() => {
+          const existing = request.result;
+          if (existing !== undefined) {
+            done(existing);
+          } else {
+            store.put(raw, key);
+            done(raw);
+          }
+        });
+      });
+    }
+
+    async function refreshUsage() {
+      const seq = ++estimateSeq;
+      try {
+        const manager = navigator.storage;
+        if (!manager || typeof manager.estimate !== "function") return;
+        const info = await manager.estimate();
+        if (seq === estimateSeq) {
+          estimatedUsage = Number.isFinite(info.usage) && info.usage >= 0
+            ? info.usage : null;
+        }
+      } catch (_) {
+        if (seq === estimateSeq) estimatedUsage = null;
+      }
+    }
+
+    function requestPersistence() {
+      try {
+        const manager = navigator.storage;
+        if (manager && typeof manager.persist === "function") {
+          Promise.resolve(manager.persist()).catch(() => {});
+        }
+      } catch (_) { /* ignore */ }
+    }
+
+    // 每次呼叫同步建立 readwrite transaction；同一 DB/store 的重疊
+    // readwrite transactions 按建立順序執行，因此後寫勝出。
+    // 保留 optimistic cache，不回滾：避免較早失敗的寫入覆蓋較新的值。
+    // ok:true 僅代表 cache 已更新；關頁前尚未 commit 的寫入仍可能遺失。
+    function enqueue(key, value, remove) {
+      transaction("readwrite", (store) => {
+        if (remove) store.delete(key);
+        else store.put(value, key);
+      }).then(() => {
+        void refreshUsage();
+      }, report);
+    }
+
+    const facade = {
+      getItem(key) {
+        key = String(key);
+        return cache.has(key) ? cache.get(key) : null;
+      },
+      setItem(key, value) {
+        key = String(key);
+        value = String(value);
+        cache.set(key, value);
+        enqueue(key, value, false);
+      },
+      removeItem(key) {
+        key = String(key);
+        cache.delete(key);
+        enqueue(key, null, true);
+      },
+      key(index) {
+        return Array.from(cache.keys())[index] ?? null;
+      },
+      get length() { return cache.size; }
+    };
+
+    async function initialize() {
+      const legacy = legacyStorage();
+      try {
+        db = await openDB();
+      } catch (_) {
+        backend = legacy;
+        ready = true;
+        requestPersistence();
+        await refreshUsage();
+        return;
+      }
+      // 已開啟但讀取失敗時，不切換到可能過期或已清空的 localStorage。
+      // 讓 boot 顯示錯誤並停止，避免以空存檔覆蓋既有 IDB 資料。
+      try {
+        const values = await readAll();
+        values.forEach((value, key) => cache.set(key, value));
+        if (legacy) {
+          const verified = [];
+          for (const key of [D.SAVE_KEY, D.CUSTOM_KEY]) {
+            let raw;
+            raw = legacy.getItem(key);
+            if (raw === null) continue;
+            // 若遷移或驗證失敗，保留 localStorage，停止 boot；重新開頁可重試。
+            // 不因局部遷移失敗而切回舊 backend，避免 split-brain。
+            const expected = await migrateKey(key, raw);
+            const actual = await readKey(key);
+            if (typeof expected !== "string" || actual !== expected) {
+              throw new Error("IndexedDB migration verification failed: " + key);
+            }
+            cache.set(key, actual);
+            verified.push([key, raw]);
+          }
+          // 所有可讀的舊鍵均已驗證後，才開始清除舊副本。
+          for (const [key, raw] of verified) {
+            try {
+              if (legacy.getItem(key) === raw) legacy.removeItem(key);
+            } catch (e) { report(e); }
+          }
+        }
+      } catch (e) {
+        db.close();
+        db = null;
+        report(e);
+        throw e;
+      }
+      db.onversionchange = () => { db.close(); };
+      backend = facade;
+      ready = true;
+      requestPersistence();
+      await refreshUsage();
+    }
+
+    async function init() {
+      if (!initPromise) initPromise = initialize();
+      return initPromise;
+    }
+
+    function getStorage() {
+      // 禁止初始化之前誤讀／誤寫舊 localStorage。
+      return ready ? backend : null;
+    }
+
+    function afterLegacyWrite() {
+      if (ready && backend !== facade) void refreshUsage();
+    }
+
+    function usageBytes() {
+      const s = getStorage();
+      let chars = 0;
+      if (s) {
+        try {
+          for (let i = 0; i < s.length; i++) {
+            const key = s.key(i);
+            if (key === null) continue;
+            chars += key.length + String(s.getItem(key) || "").length;
+          }
+        } catch (_) { /* ignore */ }
+      }
+      // estimate 是整個網站的用量且更新較慢；取較大者，剛寫入也不會顯示偏低。
+      return Math.max(estimatedUsage === null ? 0 : estimatedUsage, chars * 2);
+    }
+
+    return { init, getStorage, errorMessage, afterLegacyWrite, usageBytes };
+  })();
+
+  function storageGet() {
+    return NBStorage.getStorage();
   }
   const QUOTA_MSG = "儲存空間不足，請刪除舊存檔或縮小肖像";
   let storageError = "";
@@ -1361,11 +1638,10 @@ function syncLords() {
     if (!s) return { ok: false, error: "此環境無法儲存" };
     try {
       s.setItem(key, value);
+      NBStorage.afterLegacyWrite();
       return { ok: true };
     } catch (e) {
-      const name = (e && e.name) || "";
-      const quota = name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || /quota/i.test(String((e && e.message) || ""));
-      return { ok: false, error: quota ? QUOTA_MSG : "儲存失敗" };
+      return { ok: false, error: NBStorage.errorMessage(e) };
     }
   }
   function rememberCustoms(list) {
@@ -4221,20 +4497,8 @@ function syncLords() {
     return (c && c.portraitData) || "";
   }
   function storageUsage() {
-    const s = storageGet();
     const count = listCustom().length;
-    if (!s) return { bytes: 0, count: count };
-    let chars = 0;
-    try {
-      for (let i = 0; i < s.length; i++) {
-        const key = s.key(i);
-        if (!key) continue;
-        chars += key.length + String(s.getItem(key) || "").length;
-      }
-    } catch (e) {
-      /* ignore */
-    }
-    return { bytes: chars * 2, count: count };
+    return { bytes: NBStorage.usageBytes(), count: count };
   }
   function bag() {
     const s = storageGet();
@@ -4369,6 +4633,7 @@ function syncLords() {
     portraitOf,
     storageUsage,
     takeStorageError,
+    initStorage: NBStorage.init,
     loyaltyOf,
     loyaltyWord,
     compatibility,
@@ -6992,7 +7257,14 @@ function syncLords() {
 
 (function () {
   window.__NB = globalThis.NB;
-  window.addEventListener("load", function () {
+  window.addEventListener("load", async function () {
+    try {
+      await globalThis.NB.initStorage();
+    } catch (e) {
+      console.error("Storage initialization failed", e);
+      window.alert(globalThis.NB.takeStorageError() || "儲存失敗");
+      return;
+    }
     globalThis.UI.init();
     if (document.documentElement.dataset.single === "1") return;
     if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
