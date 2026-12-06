@@ -1,0 +1,650 @@
+[
+  {
+    "id": "tanemi",
+    "name": "秋月種實",
+    "house": "akizuki",
+    "role": "daimyo",
+    "age": 31,
+    "look": "Mountain-castle daimyo, 31, elegant loop, violet-gray armor, war fan, guarded intelligent eyes"
+  },
+  {
+    "id": "yoshisuke",
+    "name": "伊東義祐",
+    "house": "ito",
+    "role": "daimyo",
+    "age": 40,
+    "look": "Decadent daimyo, 40, elaborate loops of hair, rich green and gold robes over unused armor, wine cup, shrewd lazy eyes"
+  },
+  {
+    "id": "akimori",
+    "name": "蒲池鑑盛",
+    "house": "kamachi",
+    "role": "daimyo",
+    "age": 35,
+    "look": "Righteous river daimyo, 35, neat chignon, teal armor, naginata, sorrowful upright expression"
+  },
+  {
+    "id": "kanetsugu",
+    "name": "肝付兼續",
+    "house": "kimotsuki",
+    "role": "daimyo",
+    "age": 33,
+    "look": "Aggressive Osumi daimyo, 33, high knot, bronze armor, katana, unbowed challenging stare"
+  },
+  {
+    "id": "motonari",
+    "name": "毛利元就",
+    "house": "mori",
+    "role": "daimyo",
+    "age": 58,
+    "look": "Elder fox of Aki, 58, silver hair in a severe knot, dark green robes and light armor, three arrows motif nearby, sly gentle smile"
+  },
+  {
+    "id": "nawaaki",
+    "name": "名和顯忠",
+    "house": "nawa",
+    "role": "daimyo",
+    "age": 32,
+    "look": "Small-castle daimyo, 32, practical tie, brown armor, spear, stubborn dignity"
+  },
+  {
+    "id": "sorin",
+    "name": "大友義鎮",
+    "house": "otomo",
+    "role": "daimyo",
+    "age": 36,
+    "look": "Cosmopolitan daimyo, 36, loose elegant hair, crimson and white robes with a cross pendant, fan, charming diplomatic smile"
+  },
+  {
+    "id": "takanobu",
+    "name": "龍造寺隆信",
+    "house": "ryuzoji",
+    "role": "daimyo",
+    "age": 34,
+    "look": "The bear of Hizen, 34, wild unbound hair, brown armor with a bear crest hint, massive nodachi, hungry dominating grin"
+  },
+  {
+    "id": "yoshihi",
+    "name": "相良義陽",
+    "house": "sagara",
+    "role": "daimyo",
+    "age": 29,
+    "look": "Mountain daimyo, 29, hair dressed with a sprig, deep green armor, bow, honorable steady gaze"
+  },
+  {
+    "id": "yoshihisa",
+    "name": "島津義久",
+    "house": "shimazu",
+    "role": "daimyo",
+    "age": 32,
+    "look": "Regal eldest sister, 32, long black hair with a gold-patterned indigo headband, dark blue kimono and lamellar armor, calm far-seeing eyes, no helmet"
+  },
+  {
+    "id": "dosetsu",
+    "name": "立花道雪",
+    "house": "tachibana",
+    "role": "daimyo",
+    "age": 44,
+    "look": "Indomitable daimyo, 44, white-streaked hair, plum armor, huge naginata, pain-hardened serene face"
+  },
+  {
+    "id": "suketaka",
+    "name": "伊東祐兵",
+    "house": "ito",
+    "role": "major",
+    "age": 27,
+    "look": "Ambitious cavalrywoman, 27, practical ponytail, deep green armor, katana, opportunistic sharp eyes"
+  },
+  {
+    "id": "nejime",
+    "name": "禰寢重長",
+    "house": "kimotsuki",
+    "role": "major",
+    "age": 35,
+    "look": "Coastal warlord, 35, sun-browned, hair in a high knot, bronze armor, naval spear, proud squint"
+  },
+  {
+    "id": "kodama",
+    "name": "兒玉就方",
+    "house": "mori",
+    "role": "major",
+    "age": 44,
+    "look": "Elder strategist, 44, silver bun, dark green scholar robe and light armor, closed fan, knowing eyes"
+  },
+  {
+    "id": "motoharu",
+    "name": "吉川元春",
+    "house": "mori",
+    "role": "major",
+    "age": 30,
+    "look": "Blunt warrior daughter, 30, high tail, green armor with red cords, katana, impatient honest glare"
+  },
+  {
+    "id": "takakage",
+    "name": "小早川隆景",
+    "house": "mori",
+    "role": "major",
+    "age": 28,
+    "look": "Naval genius daughter, 28, neat hair, sea-green armor, war fan, lucid calm eyes"
+  },
+  {
+    "id": "takamoto",
+    "name": "毛利隆元",
+    "house": "mori",
+    "role": "major",
+    "age": 34,
+    "look": "Dutiful eldest daughter, 34, modest bun, green kimono, no flashy weapon, warm responsible face"
+  },
+  {
+    "id": "imada",
+    "name": "一萬田鑑實",
+    "house": "otomo",
+    "role": "major",
+    "age": 36,
+    "look": "Tall commander, 36, hair in a lacquered crown, crimson armor with gold lacing, tachi sword, confident stare"
+  },
+  {
+    "id": "shiga",
+    "name": "志賀親度",
+    "house": "otomo",
+    "role": "major",
+    "age": 33,
+    "look": "Cosmopolitan woman, 33, wavy hair with a foreign bead pin, wine-red coat over kimono, pistol at belt, amused look"
+  },
+  {
+    "id": "tahara",
+    "name": "田原親賢",
+    "house": "otomo",
+    "role": "major",
+    "age": 33,
+    "look": "Proud relative, 33, swept-back hair, red armor, katana, resentful proud chin"
+  },
+  {
+    "id": "yoshioka",
+    "name": "吉岡長增",
+    "house": "otomo",
+    "role": "major",
+    "age": 48,
+    "look": "Elder scribe, 48, gray hair, dark red scholar kimono, brush and scroll, mild penetrating eyes"
+  },
+  {
+    "id": "eriguchi",
+    "name": "江里口信常",
+    "house": "ryuzoji",
+    "role": "major",
+    "age": 36,
+    "look": "Broad-shouldered woman, 36, wild half-tied hair, brown bear-fur shoulder guard, kanabo club, hungry grin"
+  },
+  {
+    "id": "nabeshima",
+    "name": "鍋島直茂",
+    "house": "ryuzoji",
+    "role": "major",
+    "age": 32,
+    "look": "Cold genius retainer, 32, precise topknot, dark brown kimono and light plates, closed fan, calculating stillness"
+  },
+  {
+    "id": "fukami",
+    "name": "深水賴金",
+    "house": "sagara",
+    "role": "major",
+    "age": 42,
+    "look": "Mature woman, 42, hair in a low loop, deep green kimono, map scroll, calm mountain-weathered face"
+  },
+  {
+    "id": "haruhiro",
+    "name": "相良晴廣",
+    "house": "sagara",
+    "role": "major",
+    "age": 50,
+    "look": "Retired mother, 50, silver hair, formal green kimono, no armor, gentle authoritative face"
+  },
+  {
+    "id": "iehisa",
+    "name": "島津家久",
+    "house": "shimazu",
+    "role": "major",
+    "age": 18,
+    "look": "Youthful fourth sister, 18, short messy hair and white hachimaki, pale blue laced armor, bright cunning smile"
+  },
+  {
+    "id": "ijuuin",
+    "name": "伊集院忠朗",
+    "house": "shimazu",
+    "role": "major",
+    "age": 34,
+    "look": "Square-jawed woman, 34, black hair in a tight warrior knot, dark indigo armor, naginata, calm severe eyes"
+  },
+  {
+    "id": "niino",
+    "name": "新納忠元",
+    "house": "shimazu",
+    "role": "major",
+    "age": 30,
+    "look": "Silent spearwoman, 30, tight bun, plain indigo armor, long yari, unsmiling focus"
+  },
+  {
+    "id": "toshihisa",
+    "name": "島津歲久",
+    "house": "shimazu",
+    "role": "major",
+    "age": 25,
+    "look": "Austere third sister, 25, hair in a high bun with a gold pin, deep green kimono and dark shoulder armor, folding fan, principled half-smile"
+  },
+  {
+    "id": "uwai",
+    "name": "上井覺兼",
+    "house": "shimazu",
+    "role": "major",
+    "age": 31,
+    "look": "Slender clerk-warrior, 31, hair half-up with a wooden pin, sand-colored kimono under light armor, writing brush, thoughtful smile"
+  },
+  {
+    "id": "yoshihiro",
+    "name": "島津義弘",
+    "house": "shimazu",
+    "role": "major",
+    "age": 28,
+    "look": "Fierce second sister, 28, high ponytail under a red horned helmet, crimson armor, cheek scar, cold battle stare"
+  },
+  {
+    "id": "ginchiyo",
+    "name": "立花誾千代",
+    "house": "tachibana",
+    "role": "major",
+    "age": 19,
+    "look": "Heiress in full armor, 19, hair tied for battle, bright plum cuirass, katana, fierce young pride"
+  },
+  {
+    "id": "ono",
+    "name": "小野鎮幸",
+    "house": "tachibana",
+    "role": "major",
+    "age": 34,
+    "look": "Lean cavalrywoman, 34, side ponytail, violet-gray armor, bow and horsehair whip, sharp grin"
+  },
+  {
+    "id": "senno",
+    "name": "薦野增時",
+    "house": "tachibana",
+    "role": "major",
+    "age": 38,
+    "look": "Solid officer, 38, hair tied with white cord, plum armor, war fan, steady unblinking gaze"
+  },
+  {
+    "id": "akizuki_fuyu",
+    "name": "秋月種冬",
+    "house": "akizuki",
+    "role": "minor",
+    "age": 33,
+    "look": "Reserved woman, 33, neat looped hair, violet-gray armor, war fan, moonlit calm face"
+  },
+  {
+    "id": "akizuki_haru",
+    "name": "秋月晴種",
+    "house": "akizuki",
+    "role": "minor",
+    "age": 21,
+    "look": "Sunny youth, 21, high ribbon ponytail, light purple armor, small bow, wide cheerful smile"
+  },
+  {
+    "id": "sugi_ren",
+    "name": "杉連緒",
+    "house": "akizuki",
+    "role": "minor",
+    "age": 28,
+    "look": "Hill fighter, 28, cedar-needle hairpin, purple sash armor, yari, proud upright posture"
+  },
+  {
+    "id": "tanesada",
+    "name": "秋月種貞",
+    "house": "akizuki",
+    "role": "minor",
+    "age": 22,
+    "look": "Rider sister, 22, flying ponytail, light purple armor, bow, obedient eager face"
+  },
+  {
+    "id": "ueno_sane",
+    "name": "上野實久",
+    "house": "akizuki",
+    "role": "minor",
+    "age": 25,
+    "look": "Village-bred officer, 25, soft bun, lavender kimono and light plates, hoe-shaped war fan, earnest face"
+  },
+  {
+    "id": "ito_kuni",
+    "name": "伊東國兼",
+    "house": "ito",
+    "role": "minor",
+    "age": 29,
+    "look": "Soft-faced steward, 29, neat bun, moss-green robe, abacus and keys, worried gentle eyes"
+  },
+  {
+    "id": "ito_suke",
+    "name": "伊東祐松",
+    "house": "ito",
+    "role": "minor",
+    "age": 23,
+    "look": "Stocky fighter, 23, braided hair, sea-green armor, yari spear, fierce open-mouthed shout"
+  },
+  {
+    "id": "ito_yoshi",
+    "name": "伊東義清",
+    "house": "ito",
+    "role": "minor",
+    "age": 26,
+    "look": "Elegant woman, 26, long loose hair, pale green kimono with gold thread, folding fan, polite half-smile"
+  },
+  {
+    "id": "yoshimasu",
+    "name": "伊東義益",
+    "house": "ito",
+    "role": "minor",
+    "age": 24,
+    "look": "Quiet younger sister, 24, simple bun, muted green kimono, sheathed sword, downcast loyal face"
+  },
+  {
+    "id": "kamachi_aki",
+    "name": "蒲池鑑盈",
+    "house": "kamachi",
+    "role": "minor",
+    "age": 23,
+    "look": "Soft young woman, 23, shoulder-length hair, pale teal kimono, unstrung bow, obedient nervous smile"
+  },
+  {
+    "id": "kamachi_kane",
+    "name": "蒲池鑑貞",
+    "house": "kamachi",
+    "role": "minor",
+    "age": 32,
+    "look": "Gentle administrator, 32, low chignon, teal kimono, ledger book, compassionate eyes"
+  },
+  {
+    "id": "kamachi_shige",
+    "name": "蒲池鎮久",
+    "house": "kamachi",
+    "role": "minor",
+    "age": 27,
+    "look": "River rider, 27, wet-look ponytail, teal armor, spear, competitive smile"
+  },
+  {
+    "id": "shizunawa",
+    "name": "蒲池鎮漣",
+    "house": "kamachi",
+    "role": "minor",
+    "age": 20,
+    "look": "Ambitious daughter, 20, short ponytail, teal armor, spear, hungry youthful eyes"
+  },
+  {
+    "id": "tasaki",
+    "name": "田崎鎮貞",
+    "house": "kamachi",
+    "role": "minor",
+    "age": 36,
+    "look": "River warden, 36, hair pinned with a reed, blue-green armor, boat hook spear, soaked calm expression"
+  },
+  {
+    "id": "iichi",
+    "name": "伊地知重興",
+    "house": "kimotsuki",
+    "role": "minor",
+    "age": 29,
+    "look": "Fierce woman, 29, windblown hair, copper armor, katana drawn pose, gritted teeth"
+  },
+  {
+    "id": "kanesada",
+    "name": "肝付兼定",
+    "house": "kimotsuki",
+    "role": "minor",
+    "age": 27,
+    "look": "Discontent cousin, 27, side lock of hair, bronze armor, spear, tight unhappy mouth"
+  },
+  {
+    "id": "kimotsuki_kane",
+    "name": "肝付兼亮",
+    "house": "kimotsuki",
+    "role": "minor",
+    "age": 26,
+    "look": "Sharp cousin, 26, side-swept bangs, ochre kimono, hidden dagger, calculating half-lidded eyes"
+  },
+  {
+    "id": "kimotsuki_tomi",
+    "name": "肝付兼利",
+    "house": "kimotsuki",
+    "role": "minor",
+    "age": 22,
+    "look": "Quiet youth, 22, black hood half down, dark bronze armor, short blade, night-bright eyes"
+  },
+  {
+    "id": "kikkawa_moto",
+    "name": "吉川元資",
+    "house": "mori",
+    "role": "minor",
+    "age": 20,
+    "look": "Young charger, 20, high tail, green armor with red lacing, katana, eager imitation of a veteran"
+  },
+  {
+    "id": "kobayakawa_hide",
+    "name": "小早川秀子",
+    "house": "mori",
+    "role": "minor",
+    "age": 18,
+    "look": "Delicate teen, 18, neat bangs, sea-green armor, naval fan, precociously calm face"
+  },
+  {
+    "id": "nawa_hide",
+    "name": "名和秀信",
+    "house": "nawa",
+    "role": "minor",
+    "age": 21,
+    "look": "Restless youth, 21, uneven bangs, light brown armor, short sword, glance toward the horizon"
+  },
+  {
+    "id": "nawa_mune",
+    "name": "名和宗貞",
+    "house": "nawa",
+    "role": "minor",
+    "age": 34,
+    "look": "Market warden, 34, practical tie, brown kimono, coin string, pragmatic half-smile"
+  },
+  {
+    "id": "nawa_suke",
+    "name": "名和祐明",
+    "house": "nawa",
+    "role": "minor",
+    "age": 24,
+    "look": "Lively woman, 24, ribboned ponytail, tan armor, war drum stick, open shouting mouth"
+  },
+  {
+    "id": "nawa_yuki",
+    "name": "名和行忠",
+    "house": "nawa",
+    "role": "minor",
+    "age": 28,
+    "look": "Impatient rider, 28, flying hair, brown leather armor, spear, forward-leaning stance"
+  },
+  {
+    "id": "nawatada",
+    "name": "名和忠茂",
+    "house": "nawa",
+    "role": "minor",
+    "age": 24,
+    "look": "Younger sister at the gate, 24, loose hair, brown armor, katana, ready-to-charge expression"
+  },
+  {
+    "id": "otomo_chika",
+    "name": "大友親家",
+    "house": "otomo",
+    "role": "minor",
+    "age": 22,
+    "look": "Young noble, 22, long center-parted hair, white and crimson kimono, rosary, shy attentive eyes"
+  },
+  {
+    "id": "takita",
+    "name": "田北紹鐵",
+    "house": "otomo",
+    "role": "minor",
+    "age": 28,
+    "look": "Hot-tempered woman, 28, cropped hair, scar on cheek, iron-red breastplate, nodachi, scowling"
+  },
+  {
+    "id": "usuki_a",
+    "name": "臼杵鑑速",
+    "house": "otomo",
+    "role": "minor",
+    "age": 40,
+    "look": "Weathered woman, 40, gray-streaked bun, rust-red armor, matchlock, stern lined face"
+  },
+  {
+    "id": "amakusa_chi",
+    "name": "天草千鶴",
+    "house": "ronin",
+    "role": "minor",
+    "age": 26,
+    "look": "Island sailor, 26, sun-bleached braid, white and indigo happi, boat hook, salt-bright smile"
+  },
+  {
+    "id": "genkai_mio",
+    "name": "玄界澪",
+    "house": "ronin",
+    "role": "minor",
+    "age": 22,
+    "look": "Sea waif, 22, damp short hair, black sailor-kimono, knife, moonlit restless eyes"
+  },
+  {
+    "id": "hirado_shio",
+    "name": "平戶汐",
+    "house": "ronin",
+    "role": "minor",
+    "age": 31,
+    "look": "Port broker, 31, exotic earring, dark blue coat over kimono, ledger, charming untrustworthy smile"
+  },
+  {
+    "id": "hyuga_akane",
+    "name": "日向茜",
+    "house": "ronin",
+    "role": "minor",
+    "age": 23,
+    "look": "Battle-worn youth, 23, sunset-red ribbon, patched green armor, chipped katana, stubborn glare"
+  },
+  {
+    "id": "kirishima",
+    "name": "霧島妙",
+    "house": "ronin",
+    "role": "minor",
+    "age": 29,
+    "look": "Ronin, 29, ash-smudged loose hair, charred gray kimono, fire gourd, sly smoke-narrowed eyes"
+  },
+  {
+    "id": "kuma_ran",
+    "name": "球磨蘭",
+    "house": "ronin",
+    "role": "minor",
+    "age": 27,
+    "look": "Mountain herbalist, 27, wildflower in hair, deep green travel cloak, short bow, gentle wary eyes"
+  },
+  {
+    "id": "osumi_tsu",
+    "name": "大隅椿",
+    "house": "ronin",
+    "role": "minor",
+    "age": 38,
+    "look": "Hardened ronin, 38, camellia hairpin, weathered bronze armor, naginata, closed guarded expression"
+  },
+  {
+    "id": "tsukushi_kae",
+    "name": "筑紫楓",
+    "house": "ronin",
+    "role": "minor",
+    "age": 34,
+    "look": "Seasoned ronin, 34, maple-leaf hairpin, layered brown and green armor, tachi, weary knowing smile"
+  },
+  {
+    "id": "enjoji",
+    "name": "圓城寺信胤",
+    "house": "ryuzoji",
+    "role": "minor",
+    "age": 33,
+    "look": "Narrow-faced strategist, 33, ink-stained sleeves, brown kimono, closed fan, sly quiet smile"
+  },
+  {
+    "id": "kinoshita_m",
+    "name": "木下昌直",
+    "house": "ryuzoji",
+    "role": "minor",
+    "age": 27,
+    "look": "Restless woman, 27, messy topknot, tan armor, katana, dissatisfied pout"
+  },
+  {
+    "id": "narimatsu",
+    "name": "成松信勝",
+    "house": "ryuzoji",
+    "role": "minor",
+    "age": 30,
+    "look": "Compact guard, 30, low bun, ochre armor, spear, watchful narrow eyes"
+  },
+  {
+    "id": "nobukane",
+    "name": "龍造寺信周",
+    "house": "ryuzoji",
+    "role": "minor",
+    "age": 30,
+    "look": "Steadfast sister, 30, braided hair, brown armor, spear, serious protective expression"
+  },
+  {
+    "id": "indo",
+    "name": "犬童賴安",
+    "house": "sagara",
+    "role": "minor",
+    "age": 31,
+    "look": "Gatekeeper, 31, practical bun, forest-green armor, naginata, alert dog-like eyes"
+  },
+  {
+    "id": "sagara_naga",
+    "name": "相良長每",
+    "house": "sagara",
+    "role": "minor",
+    "age": 24,
+    "look": "Young highlander, 24, braided crown, leaf-green armor, short bow, hopeful open face"
+  },
+  {
+    "id": "sagara_yori",
+    "name": "相良賴房",
+    "house": "sagara",
+    "role": "minor",
+    "age": 19,
+    "look": "Teen girl, 19, loose twin braids, simple green kimono and light cuirass, wooden staff, bright shouting expression"
+  },
+  {
+    "id": "hongo",
+    "name": "北鄉時久",
+    "house": "shimazu",
+    "role": "minor",
+    "age": 27,
+    "look": "Athletic woman, 27, high ponytail, dusty blue riding armor, bow, windblown eager expression"
+  },
+  {
+    "id": "kabayama",
+    "name": "樺山久高",
+    "house": "shimazu",
+    "role": "minor",
+    "age": 24,
+    "look": "Youthful woman, 24, short tousled hair, black night cloak over gray armor, short spear, mischievous grin"
+  },
+  {
+    "id": "tachibana_kane",
+    "name": "立花鑑貞",
+    "house": "tachibana",
+    "role": "minor",
+    "age": 20,
+    "look": "Young woman, 20, bobbed hair with a white hachimaki, bright plum armor, short sword, bright determined face"
+  },
+  {
+    "id": "yufu",
+    "name": "由布惟信",
+    "house": "tachibana",
+    "role": "minor",
+    "age": 45,
+    "look": "Older veteran, 45, silver-streaked hair, faded plum armor, naginata, kind tired eyes"
+  }
+]
