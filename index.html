@@ -2084,29 +2084,31 @@ function syncLords() {
     if (lord && hasSkill(lord, "nanban")) per *= 1.22;
     return per;
   }
+  /* 內政上升值改為「固定值」：只看武將能力（與技能），不隨城的石高／商業升高而縮小；到上限為止。 */
+  function reclaimGainBase(g) {
+    let gain = 50 + g.pol * 2.6;
+    if (hasSkill(g, "naisei")) gain *= 1.25;
+    if (hasSkill(g, "saihai")) gain *= 1.15;
+    return iround(gain);
+  }
+  function commerceGainBase(g) {
+    let gain = 1.5 + g.pol / 40;
+    if (hasSkill(g, "nanban")) gain += 1.2;
+    if (hasSkill(g, "saihai")) gain += 0.8;
+    return Math.round(gain * 10) / 10;
+  }
   function reclaimPreview(c, g) {
     const maxK = c.maxKokudaka || c.kokudaka * 2;
     if (maxK - c.kokudaka < 1) return { gain: 0, cap: maxK };
-    const rate = 0.02 + g.pol * 0.0002;
-    let gain = c.kokudaka * rate;
-    if (hasSkill(g, "naisei")) gain *= 1.25;
-    if (hasSkill(g, "saihai")) gain *= 1.15;
-    const room = Math.max(0, 1 - c.kokudaka / maxK);
-    gain *= Math.pow(room, 0.7);
-    gain = Math.min(gain, maxK - c.kokudaka);
-    gain = iround(gain);
-    if (gain < 1) gain = 1;
+    let gain = reclaimGainBase(g);
     if (gain > maxK - c.kokudaka) gain = Math.floor(maxK - c.kokudaka);
+    if (gain < 1) gain = 1;
     return { gain: gain, cap: maxK };
   }
   function commercePreview(c, g) {
     const cap = commerceCapOf(c);
     if (cap - c.commerce < 0.05) return { gain: 0, cap: cap };
-    let gain = 2 + g.pol / 30;
-    if (hasSkill(g, "nanban")) gain += 1.5;
-    if (hasSkill(g, "saihai")) gain += 1;
-    const room = Math.max(0, 1 - c.commerce / cap);
-    gain *= Math.pow(room, 0.6);
+    let gain = commerceGainBase(g);
     if (c.commerce + gain > cap) gain = cap - c.commerce;
     if (gain < 0.1) gain = Math.min(0.1, cap - c.commerce);
     gain = Math.round(gain * 10) / 10;
@@ -3410,6 +3412,7 @@ function syncLords() {
       if (g && g.houseId === newHouseId) g.castleId = castleId;
     });
     appointLord(castleId);
+    pushLog(houseName(newHouseId) + "取得" + c.name + "。");
     if (old && house(old)) {
       if (castlesOf(old).length === 0) onLostLastCastle(old, newHouseId, castleId);
       else {
@@ -3418,7 +3421,6 @@ function syncLords() {
         });
       }
     }
-    pushLog(houseName(newHouseId) + "取得" + c.name + "。");
     syncLords();
   }
   function onLostLastCastle(houseId, conquerorId, castleId) {
@@ -3431,12 +3433,63 @@ function syncLords() {
         pushLog(h.name + "家已無城。可以開城投降，或就此流亡。");
         return;
       }
+      if (conquerorId === state.playerHouse && houseId !== state.playerHouse) {
+        state.pending = { type: "vassal-offer", houseId, conquerorId, castleId };
+        pushLog(h.name + "已無城，派人請降。");
+        return;
+      }
       if (rand() < 0.5) {
         becomeVassal(houseId, conquerorId, castleId);
         return;
       }
     }
     eliminateHouse(houseId, conquerorId);
+  }
+  function answerVassalOffer(accept) {
+    const p = state.pending;
+    if (!p || p.type !== "vassal-offer") return { ok: false, error: "沒有請降的使者" };
+    state.pending = null;
+    const h = house(p.houseId);
+    if (!h) return { ok: false, error: "找不到該家" };
+    h.offerSeen = true;
+    if (accept) becomeVassal(p.houseId, p.conquerorId, p.castleId);
+    else if (castlesOf(p.houseId).length === 0) eliminateHouse(p.houseId, p.conquerorId);
+    else annexVassal(p.houseId);
+    if (!state.pending) queueVassalOffers();
+    if (!state.pending && state.phase === "resolve") continueResolve();
+    return { ok: true };
+  }
+  /* 舊存檔修復：屬國只剩一座城、且從未問過玩家時，補問一次要不要收回那座城。 */
+  function annexVassal(houseId) {
+    const h = house(houseId);
+    if (!h || !h.alive || h.vassalOf !== state.playerHouse) return;
+    const castles = castlesOf(houseId);
+    castles.forEach((c) => {
+      gensIn(c.id, houseId).forEach((g) => {
+        if (g.id === h.daimyoId) return;
+        if (loyaltyOf(g) < 42) {
+          g.houseId = state.playerHouse;
+          g.rewards += 30;
+          g.grievance = 0;
+        }
+      });
+      c.houseId = state.playerHouse;
+      appointLord(c.id);
+    });
+    const left = gensOfHouse(houseId).slice();
+    h.vassalOf = null;
+    pushLog(h.name + "的城池由" + houseName(state.playerHouse) + "收回。");
+    eliminateHouse(houseId, state.playerHouse);
+    syncLords();
+    return left;
+  }
+  function queueVassalOffers() {
+    if (!state || state.pending || state.phase === "over") return false;
+    const found = Object.values(state.houses).find((h) => h.alive && h.vassalOf === state.playerHouse && !h.offerSeen && castlesOf(h.id).length === 1);
+    if (!found) return false;
+    const c = castlesOf(found.id)[0];
+    state.pending = { type: "vassal-offer", houseId: found.id, conquerorId: state.playerHouse, castleId: c.id, repair: true };
+    return true;
   }
   function becomeVassal(houseId, conquerorId, castleId) {
     const h = house(houseId);
@@ -4692,6 +4745,7 @@ function syncLords() {
     state = slot.data;
     stripPortraits(state);
     ensureCastleCaps(state);
+    queueVassalOffers();
     return { ok: true };
   }
 
@@ -4744,6 +4798,7 @@ function syncLords() {
     autoResolveSiege,
     ackSiege,
     answerSurrender,
+    answerVassalOffer,
     declareIndependence,
     diplomacy,
     acceptLetter,
@@ -5159,6 +5214,7 @@ function syncLords() {
     let modal = "";
     if (s.pending && s.pending.type === "summary") modal = summaryModal();
     else if (s.pending && s.pending.type === "surrender") modal = surrenderModal();
+    else if (s.pending && s.pending.type === "vassal-offer") modal = vassalOfferModal();
     else if (s.pending && s.pending.type === "defense-choice") modal = defenseModal();
     else if (ui.modal === "confirm-end") modal = confirmEndModal();
     else if (ui.modal === "general") modal = generalModal();
@@ -5866,6 +5922,18 @@ function syncLords() {
     const s = S();
     const lines = s.log.slice(s.logMark).map((l) => "<p>" + esc(l.text) + "</p>").join("") || "<p>這一季沒有特別的事。</p>";
     return modalWrap("<h3>本季結算</h3><div class=\"log\">" + lines + '</div><div class="row-actions"><button class="btn primary" data-act="ack-summary">進入下一季</button></div>');
+  }
+  function vassalOfferModal() {
+    const s = S();
+    const p = s.pending;
+    const hn = esc(s.houses[p.houseId].name);
+    const cn = esc(s.castles[p.castleId].name);
+    return modalWrap(
+      "<h3>" + hn + "請降</h3><p>" +
+        (p.repair ? "屬國" + hn + "只剩" + cn + "一座城。" : hn + "已無城，派人請降。") +
+        "接受的話，" + hn + "成為屬國並保有" + cn + "，每季進貢，但這座城不算妳的，也不能再攻打。不接受的話，" + cn + "歸妳，" + hn + "家滅亡。</p>" +
+        '<div class="row-actions"><button class="btn primary" data-act="vassal-no">占領城池</button><button class="btn" data-act="vassal-yes">' + (p.repair ? "維持屬國" : "收為屬國") + "</button></div>"
+    );
   }
   function surrenderModal() {
     const s = S();
@@ -6879,6 +6947,13 @@ function syncLords() {
     }
     if (act === "defense-field" || act === "defense-siege") {
       NB.chooseDefense(act === "defense-field" ? "field" : "siege");
+      render();
+      return;
+    }
+    if (act === "vassal-yes" || act === "vassal-no") {
+      const res = NB.answerVassalOffer(act === "vassal-yes");
+      if (!res.ok) toast(res.error);
+      else toast(act === "vassal-yes" ? "已收為屬國" : "城池歸入我方");
       render();
       return;
     }
