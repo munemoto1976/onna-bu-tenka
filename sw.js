@@ -1,4 +1,4 @@
-const CACHE = "nb-tenka-flat-v3";
+const CACHE = "nb-tenka-flat-v4";
 const FILES = [
   "./",
   "./index.html",
@@ -7,11 +7,7 @@ const FILES = [
   "./castles.json",
   "./icon-180.png",
   "./icon-192.png",
-  "./icon-512.png",
-  "./portraits/iehisa.jpg",
-  "./portraits/toshihisa.jpg",
-  "./portraits/yoshihiro.jpg",
-  "./portraits/yoshihisa.jpg"
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {

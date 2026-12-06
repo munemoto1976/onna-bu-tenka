@@ -288,6 +288,13 @@ h1.brand {
 .sheet .region { color: var(--ink-soft); margin: 0 0 8px; }
 .stats-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 8px 0; }
 .stats-4 div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 4px 0; font-size: 16px; }
+.forecast {
+  background: rgba(166, 132, 61, 0.14);
+  border-left: 3px solid var(--gold);
+  padding: 10px 12px;
+  margin: 8px 0;
+  font-size: 16px;
+}
 .advice {
   background: rgba(179, 58, 50, 0.08);
   border-left: 3px solid var(--seal);
@@ -1300,6 +1307,7 @@ function syncLords() {
         x: c.x,
         y: c.y,
         kokudaka: c.kokudaka,
+        maxKokudaka: c.kokudaka * 2,
         commerce: c.commerce,
         defense: c.defense,
         order: c.order,
@@ -1647,29 +1655,125 @@ function syncLords() {
     syncLords();
     return res;
   }
+  function ensureCastleCaps(st) {
+    if (!st || !st.castles) return;
+    Object.values(st.castles).forEach((c) => {
+      if (!c.maxKokudaka) {
+        const src = D.CASTLES.find((x) => x.id === c.id);
+        c.maxKokudaka = Math.round((src ? src.kokudaka : c.kokudaka) * 2);
+      }
+      if (typeof c.commerce !== "number" || !isFinite(c.commerce)) c.commerce = 1;
+    });
+  }
+  function commerceCapOf(c) {
+    if (!c) return 100;
+    if (c.terrain === "mountain") return 75;
+    if (c.terrain === "basin") return 90;
+    return 100;
+  }
+  function reclaimCost(c) {
+    const start = (c.maxKokudaka || c.kokudaka * 2) / 2;
+    const t = Math.max(0, Math.min(1, (start - 7000) / 9000));
+    return Math.round(30 + t * 15);
+  }
+  function commerceCost(c) {
+    const cap = commerceCapOf(c);
+    const t = Math.max(0, Math.min(1, (c.commerce || 0) / cap));
+    return Math.round(25 + t * 5);
+  }
+  function harvestFactor(c) {
+    return 0.58 + (c.order || 0) / 190;
+  }
+  function goldPerCommerce(c) {
+    const lord = lordOf(c);
+    const pol = lord ? lord.pol : 42;
+    let per = 4 * (0.78 + pol / 220);
+    if (lord && hasSkill(lord, "nanban")) per *= 1.22;
+    return per;
+  }
+  function reclaimPreview(c, g) {
+    const maxK = c.maxKokudaka || c.kokudaka * 2;
+    if (maxK - c.kokudaka < 1) return { gain: 0, cap: maxK };
+    const rate = 0.02 + g.pol * 0.0002;
+    let gain = c.kokudaka * rate;
+    if (hasSkill(g, "naisei")) gain *= 1.25;
+    if (hasSkill(g, "saihai")) gain *= 1.15;
+    const room = Math.max(0, 1 - c.kokudaka / maxK);
+    gain *= Math.pow(room, 0.7);
+    gain = Math.min(gain, maxK - c.kokudaka);
+    gain = iround(gain);
+    if (gain < 1) gain = 1;
+    if (gain > maxK - c.kokudaka) gain = Math.floor(maxK - c.kokudaka);
+    return { gain: gain, cap: maxK };
+  }
+  function commercePreview(c, g) {
+    const cap = commerceCapOf(c);
+    if (cap - c.commerce < 0.05) return { gain: 0, cap: cap };
+    let gain = 2 + g.pol / 30;
+    if (hasSkill(g, "nanban")) gain += 1.5;
+    if (hasSkill(g, "saihai")) gain += 1;
+    const room = Math.max(0, 1 - c.commerce / cap);
+    gain *= Math.pow(room, 0.6);
+    if (c.commerce + gain > cap) gain = cap - c.commerce;
+    if (gain < 0.1) gain = Math.min(0.1, cap - c.commerce);
+    gain = Math.round(gain * 10) / 10;
+    return { gain: gain, cap: cap };
+  }
+  function forecast(castleId, type, generalId) {
+    const c = state && state.castles[castleId];
+    const g = gen(generalId);
+    if (!c || !g) return { ok: false, error: "找不到城或武將" };
+    if (type === "reclaim") {
+      const prev = reclaimPreview(c, g);
+      const cost = reclaimCost(c);
+      if (!prev.gain) return { ok: false, error: "石高已到上限 " + prev.cap, cost: cost, cap: prev.cap, gain: 0 };
+      return {
+        ok: true,
+        cmd: "reclaim",
+        gain: prev.gain,
+        cap: prev.cap,
+        cost: cost,
+        extra: iround(prev.gain * harvestFactor(c)),
+      };
+    }
+    if (type === "commerce") {
+      const prev = commercePreview(c, g);
+      const cost = commerceCost(c);
+      if (!prev.gain) return { ok: false, error: "商業已到上限 " + prev.cap, cost: cost, cap: prev.cap, gain: 0 };
+      return {
+        ok: true,
+        cmd: "commerce",
+        gain: prev.gain,
+        cap: prev.cap,
+        cost: cost,
+        extra: iround(prev.gain * goldPerCommerce(c)),
+      };
+    }
+    return { ok: false, error: "沒有這道預估" };
+  }
   function cmdReclaim(c, h, g) {
-    if (h.gold < 28) return { ok: false, error: "金錢不足（需 28 貫）" };
-    const pol = g.pol;
-    let gain = iround(22 + pol * 1.05);
-    if (hasSkill(g, "naisei")) gain = iround(gain * 1.25);
-    if (hasSkill(g, "saihai")) gain = iround(gain * 1.15);
-    h.gold -= 28;
-    c.kokudaka += gain;
+    const cost = reclaimCost(c);
+    if (h.gold < cost) return { ok: false, error: "金錢不足（需 " + cost + " 貫）" };
+    const prev = reclaimPreview(c, g);
+    if (!prev.gain) return { ok: false, error: "石高已到上限" };
+    h.gold -= cost;
+    c.kokudaka += prev.gain;
     c.order = Math.max(8, c.order - 1);
     g.merit += 1;
-    const msg = g.name + "在" + c.name + "開墾，石高 +" + gain + "。";
+    const msg = g.name + "在" + c.name + "開墾，石高 +" + prev.gain + "。";
     pushLog(msg);
     return { ok: true, message: msg };
   }
   function cmdCommerce(c, h, g) {
-    if (h.gold < 22) return { ok: false, error: "金錢不足（需 22 貫）" };
-    let gain = g.pol >= 82 ? 2 : 1;
-    if (hasSkill(g, "nanban")) gain += 1;
-    if (hasSkill(g, "saihai") && g.pol >= 70) gain += 1;
-    h.gold -= 22;
-    c.commerce = clamp(c.commerce + gain, 1, 100);
+    const cost = commerceCost(c);
+    if (h.gold < cost) return { ok: false, error: "金錢不足（需 " + cost + " 貫）" };
+    const prev = commercePreview(c, g);
+    if (!prev.gain) return { ok: false, error: "商業已到上限" };
+    h.gold -= cost;
+    c.commerce = Math.min(prev.cap, Math.round((c.commerce + prev.gain) * 10) / 10);
     g.merit += 1;
-    const msg = g.name + "振興" + c.name + "商業 +" + gain + "。";
+    const shown = prev.gain.toFixed(1);
+    const msg = g.name + "振興" + c.name + "商業 +" + shown + "。";
     pushLog(msg);
     return { ok: true, message: msg };
   }
@@ -3253,8 +3357,8 @@ function syncLords() {
       h.gold += goldIn - tg;
       h.rice += riceIn - tr;
       const troops = gensOfHouse(h.id).reduce((s, g) => s + g.troops, 0);
-      const riceCost = iround(troops * 1.05);
-      const goldCost = iround(troops * 0.07);
+      const riceCost = iround(troops * 3.6);
+      const goldCost = iround(troops * 0.14);
       h.rice -= riceCost;
       h.gold -= goldCost;
       if (h.id === state.playerHouse) {
@@ -3520,13 +3624,37 @@ function syncLords() {
       const plot = findPlotTarget(c, h, g);
       if (plot) return { cmd: "plot", params: { generalId: g.id, targetId: plot.targetId } };
     }
-    if (c.defense < 62 && g.lea >= 70 && h.gold >= 40) return { cmd: "fortify", params: { generalId: g.id } };
-    if (g.troops < troopCap(g) * 0.65 && h.rice > 500 && order > 48 && h.gold >= 20) return { cmd: "recruit", params: { generalId: g.id } };
-    if ((g.drill || 0) < 35 && g.lea >= g.pol && h.gold >= 16) return { cmd: "train", params: { generalId: g.id } };
-    if (c.commerce < 48 && g.pol >= 60 && h.gold >= 30) return { cmd: "commerce", params: { generalId: g.id } };
-    if (h.gold >= 30 && g.pol >= 45) return { cmd: "reclaim", params: { generalId: g.id } };
+    const threat = neighborThreat(c);
+    const developed = gensIn(c.id, h.id).filter((x) => x.acted === "reclaim" || x.acted === "commerce").length;
+    const kokuOpen = c.kokudaka < (c.maxKokudaka || c.kokudaka * 2) - 1;
+    const shopOpen = c.commerce < commerceCapOf(c) - 0.2;
+    if (threat && c.defense < 80 && g.lea >= 55 && h.gold >= 32) return { cmd: "fortify", params: { generalId: g.id } };
+    if ((threat || g.troops < troopCap(g) * 0.55) && g.troops < troopCap(g) * 0.85 && h.rice > 400 && order > 42 && h.gold >= 20) {
+      return { cmd: "recruit", params: { generalId: g.id } };
+    }
+    if (threat && (g.drill || 0) < 45 && h.gold >= 16) return { cmd: "train", params: { generalId: g.id } };
+    const allowDev = !threat && c.defense >= 48 && developed < 1;
+    if (allowDev && shopOpen && g.pol >= 55 && h.gold >= commerceCost(c) + 50) return { cmd: "commerce", params: { generalId: g.id } };
+    if (allowDev && kokuOpen && g.pol >= 40 && h.gold >= reclaimCost(c) + 60) return { cmd: "reclaim", params: { generalId: g.id } };
+    if (c.defense < 58 && g.lea >= 60 && h.gold >= 32) return { cmd: "fortify", params: { generalId: g.id } };
+    if (g.troops < troopCap(g) * 0.7 && h.rice > 500 && order > 48 && h.gold >= 20) return { cmd: "recruit", params: { generalId: g.id } };
+    if ((g.drill || 0) < 40 && g.lea >= 50 && h.gold >= 16) return { cmd: "train", params: { generalId: g.id } };
+    if (!threat && developed < 1 && kokuOpen && g.pol >= 48 && h.gold >= reclaimCost(c) + 100) return { cmd: "reclaim", params: { generalId: g.id } };
     if (h.gold >= 16) return { cmd: "train", params: { generalId: g.id } };
     return { cmd: "rest", params: { generalId: g.id } };
+  }
+  function neighborThreat(c) {
+    const mine = castlePower(c.id) + c.defense * 1.1;
+    return neighbors(c.id).some((id) => {
+      const n = state.castles[id];
+      if (!n || n.houseId === c.houseId) return false;
+      const nh = house(n.houseId);
+      const hh = house(c.houseId);
+      if (!nh || !nh.alive || !hh) return false;
+      if (allied(c.houseId, n.houseId)) return false;
+      if (nh.vassalOf === c.houseId || hh.vassalOf === n.houseId) return false;
+      return castlePower(n.id) + n.defense > mine * 0.85;
+    });
   }
   function aiDiplomacy(houseId) {
     const others = livingHouses().filter((h) => h.id !== houseId);
@@ -3839,6 +3967,7 @@ function syncLords() {
     if (!slot || !slot.data) return { ok: false, error: "這個位置是空的" };
     if (slot.data.version !== D.VERSION) return { ok: false, error: "紀錄版本不符" };
     state = slot.data;
+    ensureCastleCaps(state);
     return { ok: true };
   }
 
@@ -3871,6 +4000,8 @@ function syncLords() {
     newGame: createGame,
     getState: () => state,
     command,
+    forecast,
+    commerceCapOf,
     endTurn,
     ackSummary,
     chooseDefense,
@@ -4449,8 +4580,12 @@ function syncLords() {
       "</p>" +
       '<div class="stats-4"><div><span>石高</span><b>' +
       fmt(c.kokudaka) +
+      " / " +
+      fmt(c.maxKokudaka || c.kokudaka * 2) +
       "</b></div><div><span>商業</span><b>" +
-      c.commerce +
+      Math.round(c.commerce) +
+      " / " +
+      NB.commerceCapOf(c) +
       "</b></div><div><span>城防</span><b>" +
       c.defense +
       "</b></div><div><span>民心</span><b>" +
@@ -4515,6 +4650,32 @@ function syncLords() {
     const s = S();
     const p = ui.pick;
     const back = '<button class="btn" data-act="clear-pick">返回命令</button>';
+    if (p.type === "develop") {
+      const giver = s.generals[ui.focus];
+      const f = NB.forecast(c.id, p.cmd, ui.focus);
+      const title = p.cmd === "reclaim" ? "開墾" : "商業";
+      let line = f.ok
+        ? p.cmd === "reclaim"
+          ? "預估 石高 +" + fmt(f.gain) + "（上限 " + fmt(f.cap) + "），明年秋收約 +" + fmt(f.extra) + " 石"
+          : "預估 商業 +" + Number(f.gain).toFixed(1) + "，每季金錢約 +" + fmt(f.extra) + " 貫"
+        : f.error;
+      return (
+        '<div class="picker"><p>' +
+        esc(giver ? giver.name : "") +
+        "　" +
+        title +
+        '</p><p class="forecast">' +
+        esc(line) +
+        "</p><p>花費 " +
+        (f.cost || 0) +
+        " 貫。現有金錢 " +
+        fmt(s.houses[s.playerHouse].gold) +
+        "。</p>" +
+        (f.ok ? '<button class="btn primary" data-act="confirm-develop">確定</button>' : "") +
+        back +
+        "</div>"
+      );
+    }
     if (p.type === "gen") {
       const list = gensHere(c)
         .map((g) => '<button class="btn wide" data-act="pick-gen" data-id="' + g.id + '">' + esc(g.name) + "　兵 " + fmt(g.troops) + "／" + NB.troopCap(g) + "　練 " + (g.drill || 0) + "</button>")
@@ -5278,6 +5439,14 @@ function syncLords() {
       render();
       return;
     }
+    if (act === "confirm-develop") {
+      const pick = ui.pick;
+      if (!pick || pick.type !== "develop") return;
+      const res = NB.command(ui.castleId, pick.cmd, { generalId: ui.focus });
+      afterCommand(res);
+      if (res.ok) ui.focus = null;
+      return;
+    }
     if (act === "cmd") return onCommand(el.dataset.cmd);
     if (act === "clear-pick") {
       ui.pick = null;
@@ -5604,7 +5773,12 @@ function syncLords() {
       render();
       return;
     }
-    if (cmd === "reclaim" || cmd === "commerce" || cmd === "fortify" || cmd === "rest" || cmd === "recruit" || cmd === "train") {
+    if (cmd === "reclaim" || cmd === "commerce") {
+      ui.pick = { type: "develop", cmd: cmd };
+      render();
+      return;
+    }
+    if (cmd === "fortify" || cmd === "rest" || cmd === "recruit" || cmd === "train") {
       const res = NB.command(c.id, cmd, { generalId: g.id });
       afterCommand(res);
       return;
