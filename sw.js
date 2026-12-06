@@ -1,9 +1,10 @@
-const CACHE = "nb-tenka-flat-v2";
+const CACHE = "nb-tenka-flat-v3";
 const FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./roster.json",
+  "./castles.json",
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png",

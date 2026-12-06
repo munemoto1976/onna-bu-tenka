@@ -144,12 +144,20 @@
     "look": "Tall commander, 36, hair in a lacquered crown, crimson armor with gold lacing, tachi sword, confident stare"
   },
   {
+    "id": "jo_chika",
+    "name": "城親冬",
+    "house": "otomo",
+    "role": "major",
+    "age": 36,
+    "look": "Steady castellan, 36, hair in a firm loop, crimson armor dulled by dust, naginata, watchful unsmiling face"
+  },
+  {
     "id": "shiga",
     "name": "志賀親度",
     "house": "otomo",
     "role": "major",
     "age": 33,
-    "look": "Cosmopolitan woman, 33, wavy hair with a foreign bead pin, wine-red coat over kimono, pistol at belt, amused look"
+    "look": "Cosmopolitan woman, 33, wavy hair with a foreign bead pin, wine-red coat over mountain armor, closed fan, amused look"
   },
   {
     "id": "tahara",
@@ -166,6 +174,14 @@
     "role": "major",
     "age": 48,
     "look": "Elder scribe, 48, gray hair, dark red scholar kimono, brush and scroll, mild penetrating eyes"
+  },
+  {
+    "id": "arima_haru",
+    "name": "有馬晴純",
+    "house": "ryuzoji",
+    "role": "major",
+    "age": 40,
+    "look": "Coastal lord, 40, salt-streaked hair half pinned, brown armor with a white surcoat, naval fan, reserved calculating eyes"
   },
   {
     "id": "eriguchi",
