@@ -180,6 +180,9 @@ h1.brand {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 .crest-svg { display: block; width: 100%; height: 100%; }
+.portrait.xs { width: 48px; height: 48px; flex: none; border-width: 1.5px; }
+.portrait.xs .sil span { font-size: 20px; }
+.portrait.xs .crest-badge { width: 16px; height: 16px; right: 1px; bottom: 1px; }
 .portrait.sm { width: 72px; height: 72px; flex: none; }
 .portrait.md { width: 120px; height: 120px; flex: none; }
 .portrait.lg { width: 100%; max-width: 240px; }
@@ -281,9 +284,70 @@ h1.brand {
   background: var(--paper);
   color: var(--ink);
   border-left: 2px solid #140e0a;
-  overflow: auto;
-  padding: 12px 12px calc(16px + env(safe-area-inset-bottom));
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
+.sheet-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overflow-x: hidden;
+  padding: 12px 12px 8px;
+}
+.cmd-dock {
+  flex: none;
+  max-height: 46%;
+  overflow: auto;
+  border-top: 2px solid #140e0a;
+  background: #f7edd8;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+}
+.cmd-dock .row-actions { margin: 0; }
+.cmd-dock p { margin: 4px 0 0; font-size: 15px; }
+.cmd-dock .warn { color: var(--seal-deep); font-weight: 600; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.daimyo-slot {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  min-height: 56px;
+  margin: 6px 0;
+  padding: 6px;
+  border: 1.5px dashed var(--ink);
+  background: var(--paper-3);
+  color: inherit;
+}
+.daimyo-slot.on { outline: 3px solid var(--seal); }
+.daimyo-slot small { display: block; font-size: 14px; }
+.gen-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+.gen-card {
+  appearance: none;
+  border: 1.5px solid var(--ink);
+  background: var(--paper-3);
+  color: inherit;
+  min-height: 44px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.gen-card .gn { font-size: 15px; font-weight: 650; line-height: 1.2; }
+.gen-card .gr, .gen-card .gs { font-size: 14px; line-height: 1.2; }
+.gen-card .fc { font-size: 14px; color: var(--seal-deep); }
+.gen-card.on { outline: 3px solid var(--seal); background: #fff8ea; }
+.gen-card.done { opacity: 0.45; }
 .sheet h2 { font-family: var(--serif); font-size: 28px; margin: 0; letter-spacing: 0.12em; }
 .sheet .region { color: var(--ink-soft); margin: 0 0 8px; }
 .stats-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 8px 0; }
@@ -439,12 +503,18 @@ h1.brand {
   color: var(--paper);
 }
 
+@media (orientation: landscape) {
+  .sheet { width: min(680px, 58vw); }
+  .gen-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 @media (orientation: portrait) {
   .title-screen { grid-template-columns: 1fr; align-items: start; }
+  .gen-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sisters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .play-body, .battle-body, .siege-body { flex-direction: column; }
   .sheet, .battle-side, .siege-side { width: auto; flex: 1; min-height: 0; border-left: 0; border-top: 2px solid #140e0a; }
-  .map-stage { flex: 1.15; min-height: 38%; }
+  .map-stage { flex: 0.72; min-height: 28%; }
+  .sheet h2 { font-size: 24px; }
   .form-grid { grid-template-columns: 1fr; }
   .grid { grid-template-columns: repeat(8, minmax(40px, 1fr)); grid-auto-rows: minmax(48px, 56px); }
 }
@@ -1750,6 +1820,123 @@ function syncLords() {
       };
     }
     return { ok: false, error: "沒有這道預估" };
+  }
+  function batchForecast(castleId, type, ids) {
+    const real = state && state.castles[castleId];
+    const h = real && house(real.houseId);
+    if (!real || !h) return { ok: false, error: "找不到城", lines: [] };
+    const allowed = {
+      reclaim: 1,
+      commerce: 1,
+      fortify: 1,
+      recruit: 1,
+      train: 1,
+      rest: 1,
+    };
+    if (!allowed[type]) return { ok: false, error: "這道命令要逐一指定", lines: [] };
+    const sim = {
+      kokudaka: real.kokudaka,
+      maxKokudaka: real.maxKokudaka || real.kokudaka * 2,
+      commerce: real.commerce,
+      defense: real.defense,
+      order: real.order,
+      terrain: real.terrain,
+    };
+    const local = {};
+    (ids || []).forEach((id) => {
+      const g = gen(id);
+      if (!g) return;
+      local[id] = { troops: g.troops, drill: g.drill || 0, fief: g.fief || 0 };
+    });
+    let goldLeft = h.gold;
+    let riceLeft = h.rice;
+    let goldCost = 0;
+    let riceCost = 0;
+    const lines = [];
+    (ids || []).forEach((id) => {
+      const g = gen(id);
+      const step = simulateOrder(sim, local[id], g, type, goldLeft, riceLeft);
+      lines.push(step);
+      if (!step.ok) return;
+      goldLeft -= step.cost;
+      riceLeft -= step.rice;
+      goldCost += step.cost;
+      riceCost += step.rice;
+    });
+    const bad = lines.find((line) => !line.ok);
+    let error = "";
+    if (goldCost > h.gold) error = "金錢不足：需要 " + goldCost + " 貫，現有 " + h.gold + " 貫。請少選幾位。";
+    else if (riceCost > h.rice) error = "兵糧不足：需要 " + riceCost + "，現有 " + h.rice + "。請少選幾位。";
+    else if (bad) error = bad.error;
+    return {
+      ok: !error,
+      error: error,
+      lines: lines,
+      ids: (ids || []).slice(),
+      goldCost: goldCost,
+      riceCost: riceCost,
+      gold: h.gold,
+      rice: h.rice,
+    };
+  }
+  function simulateOrder(sim, bag, g, type, goldLeft, riceLeft) {
+    if (!g || !bag) return { ok: false, id: g && g.id, error: "找不到武將", gain: 0, cost: 0, rice: 0 };
+    if (g.acted) return { ok: false, id: g.id, error: g.name + "本季已行動", gain: 0, cost: 0, rice: 0 };
+    if (type === "reclaim") {
+      const prev = reclaimPreview(sim, g);
+      const cost = reclaimCost(sim);
+      if (!prev.gain) return { ok: false, id: g.id, error: "石高已到上限", gain: 0, cost: 0, rice: 0 };
+      if (goldLeft < cost) return { ok: false, id: g.id, error: "金錢不足", gain: 0, cost: cost, rice: 0 };
+      sim.kokudaka += prev.gain;
+      sim.order = Math.max(8, sim.order - 1);
+      return { ok: true, id: g.id, gain: prev.gain, cost: cost, rice: 0, label: "+" + prev.gain + " 石" };
+    }
+    if (type === "commerce") {
+      const prev = commercePreview(sim, g);
+      const cost = commerceCost(sim);
+      if (!prev.gain) return { ok: false, id: g.id, error: "商業已到上限", gain: 0, cost: 0, rice: 0 };
+      if (goldLeft < cost) return { ok: false, id: g.id, error: "金錢不足", gain: 0, cost: cost, rice: 0 };
+      sim.commerce = Math.min(prev.cap, Math.round((sim.commerce + prev.gain) * 10) / 10);
+      return { ok: true, id: g.id, gain: prev.gain, cost: cost, rice: 0, label: "商業 +" + prev.gain.toFixed(1) };
+    }
+    if (type === "fortify") {
+      const cost = 32;
+      if (sim.defense >= 100) return { ok: false, id: g.id, error: "城防已滿", gain: 0, cost: 0, rice: 0 };
+      if (goldLeft < cost) return { ok: false, id: g.id, error: "金錢不足", gain: 0, cost: cost, rice: 0 };
+      let gain = 1 + Math.floor(g.lea / 45);
+      if (hasSkill(g, "shujo")) gain += 1;
+      const next = Math.min(100, sim.defense + gain);
+      gain = next - sim.defense;
+      if (gain < 1) return { ok: false, id: g.id, error: "城防已滿", gain: 0, cost: 0, rice: 0 };
+      sim.defense = next;
+      return { ok: true, id: g.id, gain: gain, cost: cost, rice: 0, label: "城防 +" + gain };
+    }
+    if (type === "recruit") {
+      const cap = Math.max(30, Math.floor((bag.fief || 0) / 12));
+      if (bag.troops >= cap) return { ok: false, id: g.id, error: "知行已養滿", gain: 0, cost: 0, rice: 0 };
+      const add = Math.min(cap - bag.troops, iround(8 + g.lea / 12));
+      const rice = add * 2;
+      const cost = 14;
+      if (riceLeft < rice || goldLeft < cost) return { ok: false, id: g.id, error: "兵糧或金錢不足", gain: 0, cost: cost, rice: rice };
+      bag.troops += add;
+      sim.order = Math.max(5, sim.order - 4);
+      return { ok: true, id: g.id, gain: add, cost: cost, rice: rice, label: "+" + add + " 人" };
+    }
+    if (type === "train") {
+      const cost = 12;
+      if (goldLeft < cost) return { ok: false, id: g.id, error: "金錢不足", gain: 0, cost: cost, rice: 0 };
+      const next = Math.min(100, bag.drill + 6 + Math.floor(g.lea / 18));
+      const gain = next - bag.drill;
+      if (gain < 1) return { ok: false, id: g.id, error: "練度已滿", gain: 0, cost: 0, rice: 0 };
+      bag.drill = next;
+      return { ok: true, id: g.id, gain: gain, cost: cost, rice: 0, label: "練 +" + gain };
+    }
+    const gain0 = 3 + Math.floor(g.pol / 28) + (hasSkill(g, "naisei") ? 2 : 0);
+    const nextOrder = Math.min(100, sim.order + gain0);
+    const gain = nextOrder - sim.order;
+    if (gain < 1) return { ok: false, id: g.id, error: "民心已滿", gain: 0, cost: 0, rice: 0 };
+    sim.order = nextOrder;
+    return { ok: true, id: g.id, gain: gain, cost: 0, rice: 0, label: "民心 +" + gain };
   }
   function cmdReclaim(c, h, g) {
     const cost = reclaimCost(c);
@@ -4001,6 +4188,7 @@ function syncLords() {
     getState: () => state,
     command,
     forecast,
+    batchForecast,
     commerceCapOf,
     endTurn,
     ackSummary,
@@ -4087,6 +4275,9 @@ function syncLords() {
     timer: null,
     mapView: { z: 1, x: 0, y: 0 },
     mapDrag: 0,
+    genFilter: "idle",
+    genSort: "pol",
+    batch: null,
   };
 
   const QUIZ = [
@@ -4496,62 +4687,200 @@ function syncLords() {
       })
       .join("");
   }
-  function castleGenerals(c) {
+  function stationedGenerals(c) {
     const s = S();
-    const list = Object.values(s.generals).filter((g) => g.castleId === c.id && !g.ronin && g.houseId === c.houseId);
-    const h = s.houses[c.houseId];
-    if (h && c.houseId === s.playerHouse) {
-      const daimyo = s.generals[h.daimyoId];
-      if (daimyo && daimyo.castleId !== c.id && !daimyo.ronin) list.unshift(daimyo);
+    return Object.values(s.generals).filter((g) => g.castleId === c.id && !g.ronin && g.houseId === c.houseId);
+  }
+  function roleWord(g, c) {
+    if (c && g && c.lordId === g.id) return "城主";
+    if (g && g.role === "daimyo") return "家督";
+    if (g && g.role === "major") return "重臣";
+    return "家臣";
+  }
+  function sortValue(g, key) {
+    if (key === "lea") return g.lea;
+    if (key === "int") return g.int;
+    if (key === "troops") return g.troops;
+    return g.pol;
+  }
+  function commandStat(cmd) {
+    if (cmd === "recruit" || cmd === "train" || cmd === "fortify") return "lea";
+    if (cmd === "plot") return "int";
+    return "pol";
+  }
+  const BATCH_CMDS = [
+    ["reclaim", "開墾"],
+    ["commerce", "商業"],
+    ["recruit", "徵兵"],
+    ["train", "訓練"],
+    ["fortify", "築城"],
+    ["rest", "休養"],
+  ];
+  function chipRow(items, act, current) {
+    return (
+      '<div class="chip-row">' +
+      items
+        .map((pair) => {
+          const on = current === pair[0] ? " on" : "";
+          return '<button class="chip' + on + '" data-act="' + act + '" data-id="' + pair[0] + '">' + pair[1] + "</button>";
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+  function visibleGenerals(c) {
+    const list = stationedGenerals(c).slice();
+    const filter = ui.batch ? "idle" : ui.genFilter;
+    const filtered = list.filter((g) => {
+      if (filter === "idle") return !g.acted;
+      if (filter === "acted") return !!g.acted;
+      return true;
+    });
+    const key = ui.batch && ui.batch.cmd ? commandStat(ui.batch.cmd) : ui.genSort;
+    filtered.sort((a, b) => {
+      if (filter === "all" && !!a.acted !== !!b.acted) return a.acted ? 1 : -1;
+      return sortValue(b, key) - sortValue(a, key);
+    });
+    return filtered;
+  }
+  function batchLines(c) {
+    if (!ui.batch || !ui.batch.cmd) return { byId: {}, preview: null };
+    const selected = new Set(ui.batch.ids || []);
+    const ordered = visibleGenerals(c).filter((g) => !g.acted);
+    const chosen = ordered.filter((g) => selected.has(g.id)).map((g) => g.id);
+    const preview = NB.batchForecast(c.id, ui.batch.cmd, chosen);
+    const byId = {};
+    (preview.lines || []).forEach((line) => {
+      byId[line.id] = line;
+    });
+    const end = preview;
+    ordered.forEach((g) => {
+      if (byId[g.id]) return;
+      const extra = NB.batchForecast(c.id, ui.batch.cmd, chosen.concat(g.id));
+      const line = (extra.lines || [])[chosen.length];
+      if (line) byId[g.id] = line;
+    });
+    return { byId: byId, preview: end, chosen: chosen };
+  }
+  function generalCard(c, g, line) {
+    const selected = ui.batch && (ui.batch.ids || []).indexOf(g.id) >= 0;
+    const focused = !ui.batch && ui.focus === g.id;
+    const cls = ["gen-card", g.acted ? "done" : "", selected || focused ? "on" : ""].filter(Boolean).join(" ");
+    const forecast = ui.batch && ui.batch.cmd ? '<b class="fc">' + esc(line && line.label ? line.label : line && line.error ? line.error : "—") + "</b>" : "";
+    return (
+      '<button class="' +
+      cls +
+      '" data-act="focus-gen" data-id="' +
+      g.id +
+      '">' +
+      portraitHTML(g, "xs") +
+      "<span class=\"gn\">" +
+      esc(g.name) +
+      "</span><span class=\"gr\">" +
+      esc(roleWord(g, c)) +
+      (g.acted ? "　已行動" : "") +
+      "</span><span class=\"gs\">政" +
+      g.pol +
+      " 統" +
+      g.lea +
+      " 智" +
+      g.int +
+      "</span><span class=\"gs\">兵 " +
+      fmt(g.troops) +
+      "</span>" +
+      forecast +
+      "</button>"
+    );
+  }
+  function daimyoSlot(c, h) {
+    const s = S();
+    if (!h || c.houseId !== s.playerHouse) return "";
+    const daimyo = s.generals[h.daimyoId];
+    if (!daimyo || daimyo.ronin || daimyo.castleId === c.id) return "";
+    return (
+      '<button class="daimyo-slot' +
+      (ui.focus === daimyo.id && !ui.batch ? " on" : "") +
+      '" data-act="focus-daimyo" data-id="' +
+      daimyo.id +
+      '">' +
+      portraitHTML(daimyo, "xs") +
+      "<span><b>當主　" +
+      esc(daimyo.name) +
+      "</b><small>不在此城。只能封賞或外交。政" +
+      daimyo.pol +
+      " 統" +
+      daimyo.lea +
+      " 智" +
+      daimyo.int +
+      "</small></span></button>"
+    );
+  }
+  function dockHTML(c) {
+    const s = S();
+    if (!c || c.houseId !== s.playerHouse) return "";
+    if (ui.pick) return pickerHTML(c);
+    if (ui.batch) {
+      const info = batchLines(c);
+      const preview = info.preview;
+      const cmds = BATCH_CMDS.map((pair) => {
+        const on = ui.batch.cmd === pair[0] ? " on" : "";
+        return '<button class="chip' + on + '" data-act="batch-cmd" data-cmd="' + pair[0] + '">' + pair[1] + "</button>";
+      }).join("");
+      let sum = "<p>先點一道命令，再點卡片或按全選。</p>";
+      if (ui.batch.cmd && preview) {
+        const gain = (preview.lines || []).reduce((n, line) => n + (line.ok ? line.gain : 0), 0);
+        const gainText =
+          ui.batch.cmd === "commerce"
+            ? "商業合計 +" + gain.toFixed(1)
+            : ui.batch.cmd === "reclaim"
+              ? "石高合計 +" + fmt(gain)
+              : "成效合計 +" + fmt(gain);
+        sum =
+          "<p>已選 " +
+          (info.chosen || []).length +
+          " 人。" +
+          gainText +
+          "。花費 " +
+          preview.goldCost +
+          " 貫" +
+          (preview.riceCost ? "、兵糧 " + preview.riceCost : "") +
+          "。現有金錢 " +
+          fmt(preview.gold) +
+          "。</p>";
+        if (!preview.ok) sum += '<p class="warn">' + esc(preview.error) + "</p>";
+      }
+      return (
+        '<div class="chip-row">' +
+        cmds +
+        '</div><div class="row-actions"><button class="btn" data-act="batch-all">全選</button><button class="btn" data-act="batch-off">單選</button>' +
+        (ui.batch.cmd && preview && preview.ok && (info.chosen || []).length
+          ? '<button class="btn primary" data-act="batch-confirm">確定</button>'
+          : "") +
+        "</div>" +
+        sum
+      );
     }
-    return list;
+    if (ui.focus) return commandGrid(c);
+    return '<div class="row-actions"><button class="btn primary" data-act="batch-on">先選命令</button></div>';
   }
   function sheetHTML(c) {
     const s = S();
     if (!c) return "<h2>九州</h2><p>點選地圖上的城。</p>";
     const h = s.houses[c.houseId];
     const mine = c.houseId === s.playerHouse;
-    const gens = castleGenerals(c);
+    const gens = stationedGenerals(c);
     const ronin = Object.values(s.generals).filter((g) => g.castleId === c.id && g.ronin);
     const lord = s.generals[c.lordId];
-    const waiting = gens.filter((g) => mine && !g.acted && (g.castleId === c.id || g.id === h.daimyoId));
-    const rows = gens
-      .map((g) => {
-        const remote = g.castleId !== c.id;
-        const L = NB.loyaltyOf(g);
-        const status = g.acted ? "已・" + NB.commandName(g.acted) : "待命";
-        const on = ui.focus === g.id;
-        return (
-          '<button class="gen-pill' +
-          (on ? " on" : "") +
-          (g.acted ? " done" : "") +
-          '" data-act="focus-gen" data-id="' +
-          g.id +
-          '">' +
-          portraitHTML(g, "sm") +
-          "<div><b>" +
-          esc(g.name) +
-          "</b><small>" +
-          (c.lordId === g.id ? "城主　" : remote ? "家督　" : "") +
-          status +
-          "　兵 " +
-          fmt(g.troops) +
-          (mine ? "　忠 " + L : "　" + NB.loyaltyWord(L)) +
-          "</small></div></button>"
-        );
-      })
-      .join("");
+    const waiting = gens.filter((g) => mine && !g.acted);
+    const shown = visibleGenerals(c);
+    const lines = mine ? batchLines(c).byId : {};
+    const cards = shown.map((g) => generalCard(c, g, lines[g.id])).join("");
     const roninBtns = ronin
       .map((g) => {
         const cost = Math.round(160 + (g.lea + g.val) / 2);
         return '<button class="btn wide" data-act="employ" data-id="' + g.id + '">' + portraitHTML(g, "sm") + "登用 " + esc(g.name) + "（" + cost + " 貫）</button>";
       })
       .join("");
-    let body = "";
-    if (!mine) body = "<p>" + esc(NB.advice(c.id)) + "</p>";
-    else if (ui.pick) body = pickerHTML(c);
-    else if (ui.focus) body = commandGrid(c);
-    else body = "<p>點一位「待命」的武將，再選她本季的命令。出兵可以勾選好幾位，用過的人都算行動過。</p>";
     const tools = mine
       ? '<div class="row-actions"><button class="btn' +
         (c.delegate ? " on" : "") +
@@ -4559,18 +4888,37 @@ function syncLords() {
         (c.delegate ? "收回委任" : "委任城主") +
         '</button><button class="btn" data-act="stand-rest">其餘待命</button></div>' +
         (c.delegate ? "<p>已委任。季末由城主替還沒行動的人分派。野心高時她可能擅自出兵。</p>" : "") +
-        "<p>待命 " +
-        waiting.length +
-        " 人。</p>"
+        ""
       : "";
     const tut =
       ui.tut < 3
         ? '<div class="tut">' +
-          ["點我方城，看城裡誰還沒行動。", "點一位武將，再選命令。開墾看政務，徵兵看統率。", "安排完按結束本季。沒下令的人可按其餘待命。"][ui.tut] +
+          ["點我方城，看駐在這裡的人。", "點一張卡片再選命令，或按先選命令一次派給多人。", "安排完按結束本季。沒下令的人可按其餘待命。"][ui.tut] +
           ' <button class="btn ghost" data-act="tut-next">知道了</button></div>'
         : "";
+    const filters = mine
+      ? chipRow(
+          [
+            ["idle", "待命"],
+            ["acted", "已行動"],
+            ["all", "全部"],
+          ],
+          "gen-filter",
+          ui.batch ? "idle" : ui.genFilter
+        ) +
+        chipRow(
+          [
+            ["pol", "政務"],
+            ["lea", "統率"],
+            ["int", "智謀"],
+            ["troops", "兵數"],
+          ],
+          "gen-sort",
+          ui.batch && ui.batch.cmd ? commandStat(ui.batch.cmd) : ui.genSort
+        )
+      : "";
     return (
-      "<h2>" +
+      '<div class="sheet-scroll"><h2>' +
       esc(c.name) +
       "</h2><p class=\"region\">" +
       esc(c.region) +
@@ -4591,16 +4939,24 @@ function syncLords() {
       "</b></div><div><span>民心</span><b>" +
       c.order +
       "</b></div></div>" +
+      "<p>待命 " +
+      waiting.length +
+      " 人，駐城 " +
+      gens.length +
+      " 人。</p>" +
+      daimyoSlot(c, h) +
+      filters +
+      '<div class="gen-grid">' +
+      (cards || "<p>這個篩選裡沒有人。</p>") +
+      "</div>" +
       '<div class="advice">' +
       esc(NB.advice(c.id)) +
       "</div>" +
-      tools +
-      '<div class="gen-row">' +
-      (rows || "<p>城中無將。</p>") +
-      "</div>" +
       roninBtns +
-      body +
-      tut
+      (mine ? "" : "<p>" + esc(NB.advice(c.id)) + "</p>") +
+      tut +
+      "</div>" +
+      (mine ? '<div class="cmd-dock">' + tools + dockHTML(c) + "</div>" : "")
     );
   }
   function commandGrid(c) {
@@ -5409,11 +5765,106 @@ function syncLords() {
       ui.castleId = el.dataset.id;
       ui.pick = null;
       ui.focus = null;
+      ui.batch = null;
       if (ui.tut === 0) ui.tut = 1;
       render();
       return;
     }
+    if (act === "gen-filter") {
+      if (!ui.batch) ui.genFilter = el.dataset.id;
+      render();
+      return;
+    }
+    if (act === "gen-sort") {
+      if (!(ui.batch && ui.batch.cmd)) ui.genSort = el.dataset.id;
+      render();
+      return;
+    }
+    if (act === "batch-on") {
+      ui.batch = { cmd: "", ids: [] };
+      ui.focus = null;
+      ui.pick = null;
+      ui.genFilter = "idle";
+      render();
+      return;
+    }
+    if (act === "batch-off") {
+      ui.batch = null;
+      render();
+      return;
+    }
+    if (act === "batch-cmd") {
+      if (!ui.batch) ui.batch = { cmd: "", ids: [] };
+      ui.batch.cmd = el.dataset.cmd;
+      ui.batch.ids = [];
+      ui.genSort = commandStat(el.dataset.cmd);
+      ui.focus = null;
+      ui.pick = null;
+      render();
+      return;
+    }
+    if (act === "batch-all") {
+      if (!ui.batch || !ui.batch.cmd) return;
+      const c = S().castles[ui.castleId];
+      const ids = visibleGenerals(c)
+        .filter((g) => !g.acted)
+        .map((g) => g.id);
+      const preview = NB.batchForecast(c.id, ui.batch.cmd, ids);
+      ui.batch.ids = (preview.lines || []).filter((line) => line.ok).map((line) => line.id);
+      render();
+      return;
+    }
+    if (act === "batch-confirm") {
+      if (!ui.batch || !ui.batch.cmd) return;
+      const c = S().castles[ui.castleId];
+      const ids = visibleGenerals(c)
+        .filter((g) => (ui.batch.ids || []).indexOf(g.id) >= 0)
+        .map((g) => g.id);
+      const preview = NB.batchForecast(c.id, ui.batch.cmd, ids);
+      if (!preview.ok) {
+        toast(preview.error);
+        render();
+        return;
+      }
+      let n = 0;
+      let last = "";
+      for (let i = 0; i < preview.ids.length; i++) {
+        const res = NB.command(c.id, ui.batch.cmd, { generalId: preview.ids[i] });
+        if (!res.ok) {
+          last = res.error;
+          break;
+        }
+        n += 1;
+        last = res.message;
+      }
+      toast(n ? "已下令 " + n + " 人。" : last);
+      ui.batch.ids = [];
+      render();
+      return;
+    }
+    if (act === "focus-daimyo") {
+      ui.batch = null;
+      ui.pick = null;
+      ui.focus = el.dataset.id;
+      render();
+      return;
+    }
     if (act === "focus-gen") {
+      if (ui.batch) {
+        if (!ui.batch.cmd) {
+          toast("先點一道命令");
+          return;
+        }
+        const g = S().generals[el.dataset.id];
+        if (!g || g.acted || g.castleId !== ui.castleId) return;
+        const ids = ui.batch.ids || [];
+        const at = ids.indexOf(g.id);
+        if (at >= 0) ids.splice(at, 1);
+        else ids.push(g.id);
+        ui.batch.ids = ids;
+        render();
+        return;
+      }
       ui.focus = el.dataset.id;
       ui.pick = null;
       if (ui.tut === 1) ui.tut = 2;
