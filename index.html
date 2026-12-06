@@ -348,6 +348,8 @@ h1.brand {
 .gen-card .fc { font-size: 14px; color: var(--seal-deep); }
 .gen-card.on { outline: 3px solid var(--seal); background: #fff8ea; }
 .gen-card.done { opacity: 0.45; }
+.sheet.batching .gen-card { touch-action: none; }
+.drag-hint { margin: 0 0 4px; font-size: 14px; color: var(--ink-soft); }
 .sheet h2 { font-family: var(--serif); font-size: 28px; margin: 0; letter-spacing: 0.12em; }
 .sheet .region { color: var(--ink-soft); margin: 0 0 8px; }
 .stats-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 8px 0; }
@@ -1351,6 +1353,33 @@ function syncLords() {
       return null;
     }
   }
+  const QUOTA_MSG = "儲存空間不足，請刪除舊存檔或縮小肖像";
+  let storageError = "";
+  let customById = null;
+  function storageSet(key, value) {
+    const s = storageGet();
+    if (!s) return { ok: false, error: "此環境無法儲存" };
+    try {
+      s.setItem(key, value);
+      return { ok: true };
+    } catch (e) {
+      const name = (e && e.name) || "";
+      const quota = name === "QuotaExceededError" || name === "NS_ERROR_DOM_QUOTA_REACHED" || /quota/i.test(String((e && e.message) || ""));
+      return { ok: false, error: quota ? QUOTA_MSG : "儲存失敗" };
+    }
+  }
+  function rememberCustoms(list) {
+    customById = {};
+    list.forEach((c) => {
+      customById[c.id] = c;
+    });
+    return list;
+  }
+  function takeStorageError() {
+    const error = storageError;
+    storageError = "";
+    return error;
+  }
 
   function createGame(houseId) {
     const houses = {};
@@ -1471,16 +1500,16 @@ function syncLords() {
     if (!s) return [];
     try {
       const raw = JSON.parse(s.getItem(D.CUSTOM_KEY) || "[]");
-      return Array.isArray(raw) ? raw : [];
+      return rememberCustoms(Array.isArray(raw) ? raw : []);
     } catch (e) {
-      return [];
+      return rememberCustoms([]);
     }
   }
   function writeCustom(list) {
-    const s = storageGet();
-    if (!s) return { ok: false, error: "此環境無法儲存" };
-    s.setItem(D.CUSTOM_KEY, JSON.stringify(list));
-    return { ok: true };
+    customById = null;
+    const written = storageSet(D.CUSTOM_KEY, JSON.stringify(list));
+    if (written.ok) rememberCustoms(list);
+    return written;
   }
   function addCustom(obj) {
     const err = validateCustom(obj);
@@ -1488,13 +1517,27 @@ function syncLords() {
     const list = listCustom();
     const item = normalizeCustom(obj);
     list.push(item);
-    writeCustom(list);
+    const written = writeCustom(list);
+    if (!written.ok) return written;
+    return { ok: true, general: item };
+  }
+  function updateCustom(id, obj) {
+    const err = validateCustom(obj);
+    if (err) return { ok: false, error: err };
+    const list = listCustom();
+    const at = list.findIndex((g) => g.id === id);
+    if (at < 0) return { ok: false, error: "找不到這位武將" };
+    const item = normalizeCustom(obj, id);
+    list[at] = item;
+    const written = writeCustom(list);
+    if (!written.ok) return written;
+    const patched = patchStoredCustom(item);
+    if (!patched.ok) return { ok: true, general: item, warning: patched.error };
     return { ok: true, general: item };
   }
   function deleteCustom(id) {
     const list = listCustom().filter((g) => g.id !== id);
-    writeCustom(list);
-    return { ok: true };
+    return writeCustom(list);
   }
   function validateCustom(o) {
     if (!o || !o.name || String(o.name).trim().length < 1) return "請填姓名";
@@ -1514,10 +1557,10 @@ function syncLords() {
     if (o.portraitData && String(o.portraitData).indexOf("data:image/") !== 0) return "肖像格式無法使用";
     return "";
   }
-  function normalizeCustom(o) {
+  function normalizeCustom(o, keepId) {
     const name = String(o.name).trim();
     return {
-      id: "c" + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
+      id: keepId || "c" + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
       name,
       surname: name.slice(0, Math.min(2, name.length)),
       lea: iround(o.lea),
@@ -1553,7 +1596,7 @@ function syncLords() {
       aff: c.aff,
       skills: c.skills.slice(),
       portrait: "",
-      portraitData: c.portraitData || "",
+      portraitData: "",
       preset: c.preset || 0,
       toyotomiType: !!c.toyotomiType,
       castleId: null,
@@ -1573,8 +1616,11 @@ function syncLords() {
   function placeAllCustoms(fromQueue) {
     const list = fromQueue ? [] : listCustom();
     list.forEach((c) => {
-      if (c.appearYear > state.year) state.arrivals.push(JSON.parse(JSON.stringify(c)));
-      else placeCustom(c);
+      if (c.appearYear > state.year) {
+        const copy = JSON.parse(JSON.stringify(c));
+        copy.portraitData = "";
+        state.arrivals.push(copy);
+      } else placeCustom(c);
     });
   }
   function arriveDue() {
@@ -4048,13 +4094,14 @@ function syncLords() {
           pushLog("進入" + dateLabel(state.year, state.season) + "。");
           state.pending = { type: "summary" };
         }
-        autosave();
+        const saved = autosave();
+        if (!saved.ok) storageError = saved.error || "";
         if (prev === 3) {
           /* year advanced */
         }
       }
     }
-    return { ok: true };
+    return { ok: true, storageError: storageError || "" };
   }
   function ackSummary() {
     if (state.pending && state.pending.type === "summary") state.pending = null;
@@ -4100,21 +4147,117 @@ function syncLords() {
     return map[id] || id;
   }
 
+  function stripPortraits(data) {
+    let dirty = false;
+    if (!data) return false;
+    if (data.generals) {
+      Object.keys(data.generals).forEach((id) => {
+        const g = data.generals[id];
+        if (g && g.portraitData) {
+          g.portraitData = "";
+          dirty = true;
+        }
+      });
+    }
+    if (Array.isArray(data.arrivals)) {
+      data.arrivals.forEach((c) => {
+        if (c && c.portraitData) {
+          c.portraitData = "";
+          dirty = true;
+        }
+      });
+    }
+    return dirty;
+  }
+  function applyProfile(g, item) {
+    g.name = item.name;
+    g.surname = item.surname || String(item.name).slice(0, 2);
+    g.lea = item.lea;
+    g.val = item.val;
+    g.int = item.int;
+    g.pol = item.pol;
+    g.amb = item.amb;
+    g.right = item.right;
+    g.aff = item.aff;
+    g.skills = (item.skills || []).slice();
+    g.preset = item.preset || 0;
+    g.toyotomiType = !!item.toyotomiType;
+    if (Object.prototype.hasOwnProperty.call(g, "portraitData")) g.portraitData = "";
+  }
+  function patchStoredCustom(item) {
+    if (state && state.generals && state.generals[item.id] && state.generals[item.id].custom) applyProfile(state.generals[item.id], item);
+    if (state && Array.isArray(state.arrivals)) {
+      state.arrivals.forEach((a) => {
+        if (a && a.id === item.id) applyProfile(a, item);
+      });
+    }
+    const b = bag();
+    let dirty = false;
+    b.slots.forEach((slot) => {
+      if (!slot || !slot.data) return;
+      const g = slot.data.generals && slot.data.generals[item.id];
+      if (g && g.custom) {
+        applyProfile(g, item);
+        dirty = true;
+      }
+      (slot.data.arrivals || []).forEach((a) => {
+        if (a && a.id === item.id) {
+          applyProfile(a, item);
+          dirty = true;
+        }
+      });
+    });
+    if (!dirty) return { ok: true };
+    return writeBag(b);
+  }
+  function portraitOf(g) {
+    if (!g) return "";
+    if (g.portraitData) return g.portraitData;
+    const found = customById ? customById[g.id] : null;
+    if (found && found.portraitData) return found.portraitData;
+    if (!g.custom) return "";
+    const list = listCustom();
+    const c = list.find((x) => x.id === g.id);
+    return (c && c.portraitData) || "";
+  }
+  function storageUsage() {
+    const s = storageGet();
+    const count = listCustom().length;
+    if (!s) return { bytes: 0, count: count };
+    let chars = 0;
+    try {
+      for (let i = 0; i < s.length; i++) {
+        const key = s.key(i);
+        if (!key) continue;
+        chars += key.length + String(s.getItem(key) || "").length;
+      }
+    } catch (e) {
+      /* ignore */
+    }
+    return { bytes: chars * 2, count: count };
+  }
   function bag() {
     const s = storageGet();
     if (!s) return { slots: [null, null, null] };
     try {
       const raw = JSON.parse(s.getItem(D.SAVE_KEY) || "null");
       if (!raw || !raw.slots) return { slots: [null, null, null] };
+      let dirty = false;
+      raw.slots.forEach((slot) => {
+        if (slot && slot.data && stripPortraits(slot.data)) dirty = true;
+      });
+      if (dirty) {
+        const written = writeBag(raw);
+        if (!written.ok) storageError = written.error || storageError;
+      }
       return raw;
     } catch (e) {
       return { slots: [null, null, null] };
     }
   }
   function writeBag(b) {
-    const s = storageGet();
-    if (!s) return;
-    s.setItem(D.SAVE_KEY, JSON.stringify(b));
+    const written = storageSet(D.SAVE_KEY, JSON.stringify(b));
+    return written;
   }
   function snapshotMeta() {
     const h = house(state.playerHouse);
@@ -4131,16 +4274,15 @@ function syncLords() {
     if (!state) return { ok: false, error: "沒有對局" };
     i = clamp(i, 0, 2);
     const b = bag();
-    b.slots[i] = Object.assign(snapshotMeta(), { data: JSON.parse(JSON.stringify(state)) });
-    writeBag(b);
+    const data = JSON.parse(JSON.stringify(state));
+    stripPortraits(data);
+    b.slots[i] = Object.assign(snapshotMeta(), { data: data });
+    const written = writeBag(b);
+    if (!written.ok) return written;
     return { ok: true };
   }
   function autosave() {
-    try {
-      saveSlot(0);
-    } catch (e) {
-      /* ignore quota */
-    }
+    return saveSlot(0);
   }
   function listSaves() {
     return bag().slots.map((slot, i) => {
@@ -4154,6 +4296,7 @@ function syncLords() {
     if (!slot || !slot.data) return { ok: false, error: "這個位置是空的" };
     if (slot.data.version !== D.VERSION) return { ok: false, error: "紀錄版本不符" };
     state = slot.data;
+    stripPortraits(state);
     ensureCastleCaps(state);
     return { ok: true };
   }
@@ -4220,7 +4363,12 @@ function syncLords() {
     listSaves,
     listCustom,
     addCustom,
+    updateCustom,
     deleteCustom,
+    writeCustomList: writeCustom,
+    portraitOf,
+    storageUsage,
+    takeStorageError,
     loyaltyOf,
     loyaltyWord,
     compatibility,
@@ -4278,6 +4426,7 @@ function syncLords() {
     genFilter: "idle",
     genSort: "pol",
     batch: null,
+    editing: null,
   };
 
   const QUIZ = [
@@ -4414,9 +4563,10 @@ function syncLords() {
   }
   function portraitHTML(g, cls) {
     if (!g) return "";
+    const src = NB.portraitOf(g);
     let img = "";
-    if (g.portraitData) img = '<img alt="" src="' + esc(g.portraitData) + '">';
-    else img = '<img alt="" src="portraits/' + esc(g.id) + '.jpg" onerror="this.style.display=\'none\'">';
+    if (src) img = '<img alt="" src="' + esc(src) + '">';
+    else if (!g.custom) img = '<img alt="" src="portraits/' + esc(g.id) + '.jpg" onerror="this.style.display=\'none\'">';
     return '<div class="portrait square ' + (cls || "") + '">' + silHTML(g) + img + '<div class="crest-badge">' + crestSVG(houseIdOf(g), 28) + "</div></div>";
   }
 
@@ -4450,7 +4600,47 @@ function syncLords() {
     return { amb: clamp(amb, 1, 100), right: clamp(right, 1, 100) };
   }
 
+  let shownView = { screen: "", modal: "", castle: "" };
+  function captureScroll() {
+    const items = [];
+    document.querySelectorAll("[data-scroll]").forEach((el) => {
+      items.push({ key: el.getAttribute("data-scroll"), top: el.scrollTop, left: el.scrollLeft });
+    });
+    const root = document.scrollingElement;
+    if (root) items.push({ key: "__window", top: root.scrollTop, left: root.scrollLeft });
+    const app = document.getElementById("app");
+    if (app) items.push({ key: "__app", top: app.scrollTop, left: app.scrollLeft });
+    return items;
+  }
+  function applyScroll(items) {
+    if (!items) return;
+    items.forEach((item) => {
+      if (item.key === "__window") {
+        const root = document.scrollingElement;
+        if (root) {
+          root.scrollTop = item.top;
+          root.scrollLeft = item.left;
+        }
+        return;
+      }
+      if (item.key === "__app") {
+        const app = document.getElementById("app");
+        if (app) {
+          app.scrollTop = item.top;
+          app.scrollLeft = item.left;
+        }
+        return;
+      }
+      const el = document.querySelector('[data-scroll="' + item.key + '"]');
+      if (!el) return;
+      if (Math.abs(el.scrollTop - item.top) > 1) el.scrollTop = item.top;
+      if (Math.abs(el.scrollLeft - item.left) > 1) el.scrollLeft = item.left;
+    });
+  }
   function render() {
+    const prev = shownView;
+    const savedScroll = captureScroll();
+    const storageErr = NB.takeStorageError();
     clearTimeout(ui.timer);
     const app = document.getElementById("app");
     const s = S();
@@ -4463,8 +4653,20 @@ function syncLords() {
     else if (s.pending && s.pending.type === "battle") app.innerHTML = battleHTML();
     else if (s.pending && s.pending.type === "siege") app.innerHTML = siegeHTML();
     else app.innerHTML = playHTML();
+    const sameScreen = prev.screen === ui.screen;
+    shownView = { screen: ui.screen, modal: ui.modal || "", castle: ui.castleId || "" };
+    if (sameScreen) {
+      applyScroll(savedScroll);
+      requestAnimationFrame(() => applyScroll(savedScroll));
+    }
+    if (storageErr) toast(storageErr);
     requestAnimationFrame(fitMap);
     kickAI();
+  }
+  function storageLine() {
+    const u = NB.storageUsage();
+    const text = u.bytes < 1024 * 1024 ? Math.round(u.bytes / 1024) + " KB" : (u.bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return "已登錄 " + u.count + " 人。目前儲存約 " + text + "。";
   }
 
   function titleHTML() {
@@ -4474,7 +4676,7 @@ function syncLords() {
       .join("");
     const saves = NB.listSaves().some((x) => !x.empty);
     return (
-      '<div class="title-screen">' +
+      '<div class="title-screen" data-scroll="title">' +
       '<div class="title-copy"><div class="hanko">女武</div>' +
       '<p class="kicker">九州　群雄割據</p>' +
       '<h1 class="brand">女武天下</h1>' +
@@ -4513,7 +4715,7 @@ function syncLords() {
         );
       })
       .join("");
-    return '<div class="select-screen"><div class="screen-head"><h2>讀取紀錄</h2><button class="btn" data-act="back-title">返回</button></div><div class="picker">' + rows + "</div></div>";
+    return '<div class="select-screen" data-scroll="loads"><div class="screen-head"><h2>讀取紀錄</h2><button class="btn" data-act="back-title">返回</button></div><div class="picker">' + rows + "</div></div>";
   }
   function selectHTML() {
     const cards = D.HOUSES.map((h) => {
@@ -4538,7 +4740,7 @@ function syncLords() {
       );
     }).join("");
     return (
-      '<div class="select-screen"><div class="screen-head"><h2>選擇家門</h2><button class="btn" data-act="back-title">返回</button></div>' +
+      '<div class="select-screen" data-scroll="select"><div class="screen-head"><h2>選擇家門</h2><button class="btn" data-act="back-title">返回</button></div>' +
       '<p>預設為島津。任何一家都能玩到統一或滅亡。</p>' +
       '<div class="select-grid">' +
       cards +
@@ -4548,7 +4750,7 @@ function syncLords() {
   function helpHTML() {
     const blocks = D.HELP.map((b) => '<section class="help-block"><h3>' + esc(b.h) + "</h3><p>" + esc(b.p) + "</p></section>").join("");
     return (
-      '<div class="help-screen"><div class="screen-head"><h2>戰法說明</h2><button class="btn" data-act="help-back">返回</button></div>' +
+      '<div class="help-screen" data-scroll="help"><div class="screen-head"><h2>戰法說明</h2><button class="btn" data-act="help-back">返回</button></div>' +
       blocks +
       "<section class=\"help-block\"><h3>陣形相剋</h3><p>鶴翼克魚鱗，魚鱗克鋒矢，鋒矢克鶴翼。方圓克車懸，車懸克偏月，偏月克方圓。相剋時傷害與士氣打擊都更高。士氣歸零即潰走，與兵力多寡無關。</p></section>" +
       "</div>"
@@ -4606,7 +4808,9 @@ function syncLords() {
       "</div>" +
       houseLegend() +
       "</div>" +
-      '<aside class="sheet">' +
+      '<aside class="sheet' +
+      (ui.batch && ui.batch.cmd ? " batching" : "") +
+      '">' +
       sheetHTML(c) +
       "</aside></div>" +
       modal +
@@ -4826,42 +5030,81 @@ function syncLords() {
         const on = ui.batch.cmd === pair[0] ? " on" : "";
         return '<button class="chip' + on + '" data-act="batch-cmd" data-cmd="' + pair[0] + '">' + pair[1] + "</button>";
       }).join("");
-      let sum = "<p>先點一道命令，再點卡片或按全選。</p>";
-      if (ui.batch.cmd && preview) {
-        const gain = (preview.lines || []).reduce((n, line) => n + (line.ok ? line.gain : 0), 0);
-        const gainText =
-          ui.batch.cmd === "commerce"
-            ? "商業合計 +" + gain.toFixed(1)
-            : ui.batch.cmd === "reclaim"
-              ? "石高合計 +" + fmt(gain)
-              : "成效合計 +" + fmt(gain);
-        sum =
-          "<p>已選 " +
-          (info.chosen || []).length +
-          " 人。" +
-          gainText +
-          "。花費 " +
-          preview.goldCost +
-          " 貫" +
-          (preview.riceCost ? "、兵糧 " + preview.riceCost : "") +
-          "。現有金錢 " +
-          fmt(preview.gold) +
-          "。</p>";
-        if (!preview.ok) sum += '<p class="warn">' + esc(preview.error) + "</p>";
-      }
       return (
         '<div class="chip-row">' +
         cmds +
-        '</div><div class="row-actions"><button class="btn" data-act="batch-all">全選</button><button class="btn" data-act="batch-off">單選</button>' +
-        (ui.batch.cmd && preview && preview.ok && (info.chosen || []).length
-          ? '<button class="btn primary" data-act="batch-confirm">確定</button>'
-          : "") +
         "</div>" +
-        sum
+        (ui.batch.cmd ? '<p class="drag-hint">橫滑可連續圈選。上下滑仍會捲動列表。</p>' : "") +
+        '<div class="batch-live">' +
+        batchLiveHTML(info, preview) +
+        "</div>"
       );
     }
     if (ui.focus) return commandGrid(c);
     return '<div class="row-actions"><button class="btn primary" data-act="batch-on">先選命令</button></div>';
+  }
+  function batchLiveHTML(info, preview) {
+    let sum = "<p>先點一道命令，再點卡片或按全選。</p>";
+    if (ui.batch && ui.batch.cmd && preview) {
+      const gain = (preview.lines || []).reduce((n, line) => n + (line.ok ? line.gain : 0), 0);
+      const gainText =
+        ui.batch.cmd === "commerce"
+          ? "商業合計 +" + gain.toFixed(1)
+          : ui.batch.cmd === "reclaim"
+            ? "石高合計 +" + fmt(gain)
+            : "成效合計 +" + fmt(gain);
+      sum =
+        "<p>已選 " +
+        (info.chosen || []).length +
+        " 人。" +
+        gainText +
+        "。花費 " +
+        preview.goldCost +
+        " 貫" +
+        (preview.riceCost ? "、兵糧 " + preview.riceCost : "") +
+        "。現有金錢 " +
+        fmt(preview.gold) +
+        "。</p>";
+      if (!preview.ok) sum += '<p class="warn">' + esc(preview.error) + "</p>";
+    }
+    return (
+      '<div class="row-actions"><button class="btn" data-act="batch-all">全選</button><button class="btn" data-act="batch-off">單選</button>' +
+      (ui.batch && ui.batch.cmd && preview && preview.ok && (info.chosen || []).length
+        ? '<button class="btn primary" data-act="batch-confirm">確定</button>'
+        : "") +
+      "</div>" +
+      sum
+    );
+  }
+  function paintBatch() {
+    const c = S().castles[ui.castleId];
+    if (!c || !ui.batch) return;
+    const info = batchLines(c);
+    const selected = new Set(ui.batch.ids || []);
+    document.querySelectorAll(".gen-card").forEach((btn) => {
+      const id = btn.dataset.id;
+      btn.classList.toggle("on", selected.has(id));
+      const fc = btn.querySelector(".fc");
+      if (!fc || !ui.batch.cmd) return;
+      const line = info.byId[id];
+      fc.textContent = line && line.label ? line.label : line && line.error ? line.error : "—";
+    });
+    const live = document.querySelector(".batch-live");
+    if (live) live.innerHTML = batchLiveHTML(info, info.preview);
+  }
+  function toggleBatchId(id) {
+    if (!ui.batch || !ui.batch.cmd) {
+      toast("先點一道命令");
+      return;
+    }
+    const g = S().generals[id];
+    if (!g || g.acted || g.castleId !== ui.castleId) return;
+    const ids = ui.batch.ids || [];
+    const at = ids.indexOf(id);
+    if (at >= 0) ids.splice(at, 1);
+    else ids.push(id);
+    ui.batch.ids = ids;
+    paintBatch();
   }
   function sheetHTML(c) {
     const s = S();
@@ -4918,7 +5161,11 @@ function syncLords() {
         )
       : "";
     return (
-      '<div class="sheet-scroll"><h2>' +
+      '<div class="sheet-scroll" data-scroll="sheet-' +
+      c.id +
+      '" data-castle="' +
+      esc(c.id) +
+      '"><h2>' +
       esc(c.name) +
       "</h2><p class=\"region\">" +
       esc(c.region) +
@@ -4956,7 +5203,7 @@ function syncLords() {
       (mine ? "" : "<p>" + esc(NB.advice(c.id)) + "</p>") +
       tut +
       "</div>" +
-      (mine ? '<div class="cmd-dock">' + tools + dockHTML(c) + "</div>" : "")
+      (mine ? '<div class="cmd-dock" data-scroll="dock-' + c.id + '">' + tools + dockHTML(c) + "</div>" : "")
     );
   }
   function commandGrid(c) {
@@ -5122,7 +5369,7 @@ function syncLords() {
   }
 
   function modalWrap(inner) {
-    return '<div class="modal-back"><div class="modal" role="dialog">' + inner + "</div></div>";
+    return '<div class="modal-back"><div class="modal" data-scroll="modal-' + (ui.modal || "box") + '" role="dialog">' + inner + "</div></div>";
   }
   function summaryModal() {
     const s = S();
@@ -5219,7 +5466,9 @@ function syncLords() {
         skills +
         "</div>" +
         extra +
-        '<div class="row-actions"><button class="btn" data-act="close-modal">關閉</button></div></div></div>'
+        '<div class="row-actions">' +
+        (g.castleId && s.castles[g.castleId] ? '<button class="btn" data-act="goto-castle" data-id="' + g.castleId + '">前往此城</button>' : "") +
+        '<button class="btn" data-act="close-modal">關閉</button></div></div></div>'
     );
   }
   function diploModal() {
@@ -5416,7 +5665,7 @@ function syncLords() {
       Math.max(1, b.round) +
       ' 回合</span><button class="btn ghost" data-act="b-auto">自動結算</button></header><div class="battle-body"><div class="grid-wrap"><div class="grid">' +
       cells.join("") +
-      '</div></div><aside class="battle-side">' +
+      '</div></div><aside class="battle-side" data-scroll="battle-side">' +
       sideHTML +
       log +
       "</aside></div></div>"
@@ -5465,7 +5714,7 @@ function syncLords() {
       esc(s.houses[sg.atkHouse].name) +
       " 對 " +
       esc(s.houses[sg.defHouse].name) +
-      "</p></div></div><aside class=\"siege-side\">" +
+      "</p></div></div><aside class=\"siege-side\" data-scroll=\"siege-side\">" +
       actions +
       '<div class="log">' +
       log +
@@ -5480,7 +5729,7 @@ function syncLords() {
   function endHTML(result) {
     const win = result === "win";
     return (
-      '<div class="end-screen"><div class="end-card"><div class="hanko">女武</div><h2>' +
+      '<div class="end-screen" data-scroll="end"><div class="end-card"><div class="hanko">女武</div><h2>' +
       (win ? "女武天下" : "家業盡了") +
       "</h2><p>" +
       (win ? "九州的城都在妳與屬國旗下。這一局到此為止。" : "城池盡失，又未投降。諸將星散。") +
@@ -5538,18 +5787,24 @@ function syncLords() {
           g.appearYear +
           "</span>" +
           (ask
-            ? '<button class="btn primary" data-act="confirm-delete" data-id="' + g.id + '">確定刪除</button>'
-            : '<button class="btn" data-act="delete-custom" data-id="' + g.id + '">刪除</button>') +
+            ? '<button class="btn primary" data-act="confirm-delete" data-id="' + g.id + '">確定刪除</button><button class="btn" data-act="cancel-delete">取消</button>'
+            : '<button class="btn" data-act="edit-custom" data-id="' + g.id + '">修改</button><button class="btn" data-act="delete-custom" data-id="' + g.id + '">刪除</button>') +
           "</div>"
         );
       })
       .join("");
+    const editing = !!ui.editing;
     return (
-      '<div class="create-screen"><div class="screen-head"><h2>新武將登錄</h2><button class="btn" data-act="create-back">返回</button></div>' +
+      '<div class="create-screen" data-scroll="create"><div class="screen-head"><h2>' +
+      (editing ? "修改武將" : "新武將登錄") +
+      '</h2><button class="btn" data-act="create-back">返回</button></div>' +
       '<p>自由配點：統率、武勇、智謀、政務各自 1 到 100，沒有點數上限。登錄後從新對局登場。</p>' +
+      "<p>" +
+      storageLine() +
+      "</p>" +
       '<div class="form-grid"><div>' +
       portraitHTML(previewG, "lg") +
-      '<div class="presets">' +
+      '<div class="presets" data-scroll="presets">' +
       presets +
       '</div><div class="row-actions"><label class="btn">從相片選擇<input id="photo" data-act="photo" type="file" accept="image/*" hidden></label>' +
       (d.portraitData ? '<button class="btn" data-act="clear-photo">不用相片</button>' : "") +
@@ -5582,8 +5837,12 @@ function syncLords() {
       '" data-act="entry" data-entry="indep">獨立大名</button></div>' +
       (d.entry === "join" ? '<div class="seg">' + houses + "</div>" : "") +
       (d.entry === "indep" ? "<p>她會在新對局開始時占領這座城。</p><div class=\"seg\">" + castles + "</div>" : "") +
-      '<div class="row-actions"><button class="btn primary" data-act="create-save">登錄</button></div>' +
-      "<h3>已登錄</h3>" +
+      (editing
+        ? '<p>儲存後，姓名、能力、特技與肖像會更新進行中的對局和存檔。她所在的城不會改。登場方式要等新開的對局。</p><div class="row-actions"><button class="btn primary" data-act="create-save">儲存修改</button><button class="btn" data-act="edit-cancel">取消</button></div>'
+        : '<div class="row-actions"><button class="btn primary" data-act="create-save">登錄</button></div>') +
+      "<h3>已登錄</h3><p>" +
+      storageLine() +
+      "</p>" +
       (customs || "<p>還沒有自建武將。</p>") +
       "</div></div></div>"
     );
@@ -5734,6 +5993,11 @@ function syncLords() {
       return;
     }
     if (act === "create-back") {
+      if (ui.editing) {
+        ui.editing = null;
+        ui.draft = defaultDraft();
+        ui.quiz = false;
+      }
       ui.screen = ui.createReturn || "title";
       render();
       return;
@@ -5811,7 +6075,7 @@ function syncLords() {
         .map((g) => g.id);
       const preview = NB.batchForecast(c.id, ui.batch.cmd, ids);
       ui.batch.ids = (preview.lines || []).filter((line) => line.ok).map((line) => line.id);
-      render();
+      paintBatch();
       return;
     }
     if (act === "batch-confirm") {
@@ -5849,20 +6113,22 @@ function syncLords() {
       render();
       return;
     }
+    if (act === "goto-castle") {
+      ui.castleId = el.dataset.id;
+      ui.modal = null;
+      ui.batch = null;
+      ui.focus = null;
+      ui.pick = null;
+      render();
+      return;
+    }
     if (act === "focus-gen") {
+      if (ui.skipClick) {
+        ui.skipClick = false;
+        return;
+      }
       if (ui.batch) {
-        if (!ui.batch.cmd) {
-          toast("先點一道命令");
-          return;
-        }
-        const g = S().generals[el.dataset.id];
-        if (!g || g.acted || g.castleId !== ui.castleId) return;
-        const ids = ui.batch.ids || [];
-        const at = ids.indexOf(g.id);
-        if (at >= 0) ids.splice(at, 1);
-        else ids.push(g.id);
-        ui.batch.ids = ids;
-        render();
+        toggleBatchId(el.dataset.id);
         return;
       }
       ui.focus = el.dataset.id;
@@ -6194,16 +6460,65 @@ function syncLords() {
       render();
       return;
     }
-    if (act === "create-save") return saveCustom();
+    if (act === "create-save") {
+      saveCustom();
+      return;
+    }
+    if (act === "edit-cancel") {
+      ui.editing = null;
+      ui.draft = defaultDraft();
+      ui.quiz = false;
+      ui.confirmDel = null;
+      render();
+      return;
+    }
+    if (act === "edit-custom") {
+      const g = NB.listCustom().find((x) => x.id === el.dataset.id);
+      if (!g) return;
+      ui.quiz = false;
+      ui.confirmDel = null;
+      ui.editing = g.id;
+      ui.draft = {
+        name: g.name,
+        lea: g.lea,
+        val: g.val,
+        int: g.int,
+        pol: g.pol,
+        amb: g.amb,
+        right: g.right,
+        aff: g.aff,
+        skill: (g.skills && g.skills[0]) || "mouju",
+        appearYear: g.appearYear,
+        entry: g.entry || "ronin",
+        entryHouse: g.entryHouse || "shimazu",
+        entryCastle: g.entryCastle || "kagoshima",
+        preset: g.preset || 0,
+        portraitData: g.portraitData || "",
+      };
+      render();
+      const sc = document.querySelector(".create-screen");
+      if (sc) sc.scrollTop = 0;
+      return;
+    }
     if (act === "delete-custom") {
       ui.confirmDel = el.dataset.id;
       render();
       return;
     }
-    if (act === "confirm-delete") {
-      NB.deleteCustom(el.dataset.id);
+    if (act === "cancel-delete") {
       ui.confirmDel = null;
-      toast("已刪除");
+      render();
+      return;
+    }
+    if (act === "confirm-delete") {
+      const res = NB.deleteCustom(el.dataset.id);
+      ui.confirmDel = null;
+      if (ui.editing === el.dataset.id) {
+        ui.editing = null;
+        ui.draft = defaultDraft();
+      }
+      if (!res.ok) toast(res.error);
+      else toast("已刪除");
       render();
       return;
     }
@@ -6370,14 +6685,14 @@ function syncLords() {
     const img = new Image();
     img.onload = function () {
       const canvas = document.createElement("canvas");
-      canvas.width = 256;
-      canvas.height = 342;
+      canvas.width = 192;
+      canvas.height = 256;
       const ctx = canvas.getContext("2d");
       const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
       const w = img.width * scale;
       const h = img.height * scale;
       ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
-      ui.draft.portraitData = canvas.toDataURL("image/jpeg", 0.72);
+      ui.draft.portraitData = canvas.toDataURL("image/jpeg", 0.65);
       URL.revokeObjectURL(img.src);
       render();
     };
@@ -6386,11 +6701,50 @@ function syncLords() {
     };
     img.src = URL.createObjectURL(file);
   }
-  function saveCustom() {
+  function shrinkPortrait(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || String(dataUrl).indexOf("data:image/") !== 0) return resolve(dataUrl || "");
+      if (dataUrl.length < 18000) return resolve(dataUrl);
+      const img = new Image();
+      img.onload = function () {
+        const canvas = document.createElement("canvas");
+        canvas.width = 192;
+        canvas.height = 256;
+        const ctx = canvas.getContext("2d");
+        const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+        const w = img.width * scale;
+        const h = img.height * scale;
+        ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+        const next = canvas.toDataURL("image/jpeg", 0.65);
+        resolve(next.length < dataUrl.length ? next : dataUrl);
+      };
+      img.onerror = function () {
+        resolve(dataUrl);
+      };
+      img.src = dataUrl;
+    });
+  }
+  async function migratePortraits() {
+    const list = NB.listCustom();
+    const next = [];
+    let changed = false;
+    for (let i = 0; i < list.length; i++) {
+      const g = list[i];
+      const portrait = await shrinkPortrait(g.portraitData || "");
+      if (portrait !== (g.portraitData || "")) changed = true;
+      next.push(Object.assign({}, g, { portraitData: portrait }));
+    }
+    if (!changed) return;
+    const res = NB.writeCustomList(next);
+    if (!res.ok) toast(res.error);
+    else if (ui.screen === "create") render();
+  }
+  async function saveCustom() {
     readName();
     const d = ui.draft;
     const hidden = ui.quiz ? quizStats() : { amb: d.amb, right: d.right };
-    const res = NB.addCustom({
+    if (d.portraitData) d.portraitData = await shrinkPortrait(d.portraitData);
+    const payload = {
       name: d.name,
       lea: d.lea,
       val: d.val,
@@ -6406,23 +6760,184 @@ function syncLords() {
       entryCastle: d.entryCastle,
       preset: d.preset,
       portraitData: d.portraitData,
-    });
+    };
+    const editing = ui.editing;
+    const res = editing ? NB.updateCustom(editing, payload) : NB.addCustom(payload);
     if (!res.ok) toast(res.error);
-    else {
-      toast(d.name + "已登錄，將在新對局登場");
+    else if (res.warning) toast(res.warning);
+    else if (editing) toast("已更新。進行中的對局已改姓名與能力，所在的城沒有調動。");
+    else toast(d.name + "已登錄，將在新對局登場");
+    if (res.ok) {
+      ui.editing = null;
       ui.draft = defaultDraft();
       ui.quiz = false;
     }
     render();
   }
 
+  const sweep = {
+    pointer: -1,
+    id: "",
+    mode: "",
+    x: 0,
+    y: 0,
+    lastX: 0,
+    lastY: 0,
+    selectOn: true,
+    seen: {},
+    timer: 0,
+    frame: 0,
+  };
+  function sweepSegment(x0, y0, x1, y1) {
+    const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 12));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      sweepCardAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t);
+    }
+  }
+  function sweepCardAt(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const card = el && el.closest ? el.closest(".gen-card") : null;
+    if (!card) return;
+    const id = card.dataset.id;
+    if (!id || sweep.seen[id]) return;
+    const g = S().generals[id];
+    if (!g || g.acted || g.castleId !== ui.castleId) return;
+    sweep.seen[id] = true;
+    const ids = ui.batch.ids || [];
+    const at = ids.indexOf(id);
+    if (sweep.selectOn && at < 0) ids.push(id);
+    if (!sweep.selectOn && at >= 0) ids.splice(at, 1);
+    ui.batch.ids = ids;
+    paintBatch();
+  }
+  function sweepAuto() {
+    if (sweep.mode !== "select") return;
+    const sheet = document.querySelector(".sheet-scroll");
+    if (sheet) {
+      const box = sheet.getBoundingClientRect();
+      const rim = 28;
+      if (sweep.lastY < box.top + rim) sheet.scrollTop -= 14;
+      else if (sweep.lastY > box.bottom - rim) sheet.scrollTop += 14;
+      sweepCardAt(sweep.lastX, sweep.lastY);
+    }
+    sweep.frame = requestAnimationFrame(sweepAuto);
+  }
+  function beginSweep(x, y) {
+    if (sweep.mode === "select") return;
+    sweep.mode = "select";
+    sweepSegment(sweep.x, sweep.y, x, y);
+    sweep.lastX = x;
+    sweep.lastY = y;
+    cancelAnimationFrame(sweep.frame);
+    sweep.frame = requestAnimationFrame(sweepAuto);
+  }
+  function onSweepDown(e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (!ui.batch || !ui.batch.cmd) return;
+    const card = e.target.closest && e.target.closest(".gen-card");
+    if (!card || card.classList.contains("done")) return;
+    sweep.pointer = e.pointerId;
+    sweep.id = card.dataset.id;
+    sweep.mode = "pending";
+    sweep.x = e.clientX;
+    sweep.y = e.clientY;
+    sweep.lastX = e.clientX;
+    sweep.lastY = e.clientY;
+    sweep.seen = {};
+    sweep.selectOn = (ui.batch.ids || []).indexOf(card.dataset.id) < 0;
+    clearTimeout(sweep.timer);
+    sweep.timer = setTimeout(() => {
+      if (sweep.mode === "pending" && sweep.pointer === e.pointerId) beginSweep(sweep.lastX, sweep.lastY);
+    }, 250);
+    try {
+      card.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* 這支筆抓不到時，仍靠冒泡的 pointermove */
+    }
+  }
+  function onSweepMove(e) {
+    if (e.pointerId !== sweep.pointer || !sweep.mode) return;
+    const prevX = sweep.lastX;
+    const prevY = sweep.lastY;
+    sweep.lastX = e.clientX;
+    sweep.lastY = e.clientY;
+    if (sweep.mode === "pending") {
+      const dx = e.clientX - sweep.x;
+      const dy = e.clientY - sweep.y;
+      if (Math.hypot(dx, dy) < 14) return;
+      clearTimeout(sweep.timer);
+      if (Math.abs(dx) >= Math.abs(dy)) beginSweep(e.clientX, e.clientY);
+      else sweep.mode = "scroll";
+    }
+    if (sweep.mode === "scroll") {
+      const sheet = document.querySelector(".sheet-scroll");
+      if (sheet) sheet.scrollTop -= e.clientY - sweep.y;
+      sweep.y = e.clientY;
+      if (e.cancelable) e.preventDefault();
+    }
+    if (sweep.mode === "select") {
+      sweepSegment(prevX, prevY, e.clientX, e.clientY);
+      if (e.cancelable) e.preventDefault();
+    }
+  }
+  function onSweepUp(e) {
+    if (e.pointerId !== sweep.pointer) return;
+    clearTimeout(sweep.timer);
+    cancelAnimationFrame(sweep.frame);
+    const mode = sweep.mode;
+    const id = sweep.id;
+    sweep.pointer = -1;
+    sweep.mode = "";
+    sweep.id = "";
+    if (mode === "pending") {
+      ui.skipClick = true;
+      toggleBatchId(id);
+    } else if (mode) ui.skipClick = true;
+  }
   function init() {
     const app = document.getElementById("app");
     const ptrs = new Map();
     let pinch = null;
+    let scrollAnchor = null;
+    const keepAnchor = () => {
+      if (!scrollAnchor) return;
+      const sc = document.querySelector('[data-scroll="' + scrollAnchor.key + '"]');
+      if (!sc) return;
+      if (Math.abs(sc.scrollTop - scrollAnchor.top) > 1) sc.scrollTop = scrollAnchor.top;
+      if (Math.abs(sc.scrollLeft - scrollAnchor.left) > 1) sc.scrollLeft = scrollAnchor.left;
+    };
+    app.addEventListener(
+      "pointerdown",
+      (e) => {
+        const sc = e.target.closest && e.target.closest("[data-scroll]");
+        if (!sc || e.target.closest("input, textarea, select")) {
+          scrollAnchor = null;
+          return;
+        }
+        scrollAnchor = { key: sc.getAttribute("data-scroll"), top: sc.scrollTop, left: sc.scrollLeft, x: e.clientX, y: e.clientY };
+      },
+      true
+    );
+    app.addEventListener(
+      "pointermove",
+      (e) => {
+        if (!scrollAnchor) return;
+        if (Math.hypot(e.clientX - scrollAnchor.x, e.clientY - scrollAnchor.y) > 10) scrollAnchor = null;
+      },
+      true
+    );
+    app.addEventListener("focusin", () => {
+      keepAnchor();
+      requestAnimationFrame(keepAnchor);
+    });
     app.addEventListener("click", onClick);
     app.addEventListener("input", onInput);
     app.addEventListener("change", onChange);
+    app.addEventListener("pointerdown", onSweepDown);
+    document.addEventListener("pointermove", onSweepMove, { passive: false });
+    document.addEventListener("pointerup", onSweepUp);
+    document.addEventListener("pointercancel", onSweepUp);
     app.addEventListener("pointerdown", (e) => {
       if (!e.target.closest || !e.target.closest("#map-stage") || e.target.closest(".map-zoom")) return;
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -6468,7 +6983,9 @@ function syncLords() {
       { passive: false }
     );
     window.addEventListener("resize", () => requestAnimationFrame(fitMap));
+    NB.listSaves();
     render();
+    migratePortraits();
   }
   globalThis.UI = { init, render };
 })();
