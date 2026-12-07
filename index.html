@@ -498,6 +498,15 @@ h1.brand {
 .preset-btn { width: 72px; flex: none; padding: 0; border: 2px solid transparent; background: transparent; }
 .preset-btn.on { border-color: var(--seal); }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.skill-group { margin: 6px 0; }
+.skill-group-head { display: block; width: 100%; text-align: left; font: inherit; font-size: 17px; padding: 8px 10px; border: 1px solid var(--line); background: var(--paper-2); color: var(--ink); border-radius: 6px; min-height: 40px; }
+.skill-group-head.open { background: var(--paper); font-weight: 700; }
+.skill-group .skill-seg { margin: 8px 0 4px; }
+.chip.uniq { border-style: double; border-width: 3px; }
+.skill-notes { margin: 6px 0; padding-left: 18px; font-size: 14px; line-height: 1.45; color: var(--ink-2, var(--ink)); }
+details.skill-notes { padding-left: 0; }
+details.skill-notes summary { cursor: pointer; font-size: 15px; padding: 4px 0; }
+details.skill-notes ul { margin: 4px 0; padding-left: 18px; }
 .help-block { margin: 12px 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .help-block h3 { margin: 0 0 4px; font-size: 20px; }
 .end-screen { display: flex; align-items: center; justify-content: center; text-align: center; }
@@ -522,7 +531,8 @@ h1.brand {
   .sheet, .battle-side, .siege-side { width: auto; flex: 1; min-height: 0; border-left: 0; border-top: 2px solid #140e0a; }
   .map-stage { flex: 0.72; min-height: 28%; }
   .sheet h2 { font-size: 24px; }
-  .form-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .form-grid > div { min-width: 0; }
   .grid { grid-template-columns: repeat(8, minmax(40px, 1fr)); grid-auto-rows: minmax(48px, 56px); }
 }
 @media (max-width: 820px) and (orientation: landscape) {
@@ -559,6 +569,87 @@ h1.brand {
     dokudan: { id: "dokudan", name: "獨斷", desc: "受委任時更敢擅自出兵，功勳累積較快。" },
     meibun: { id: "meibun", name: "名分", desc: "家中忠誠較不易動搖。" },
     hyakusen: { id: "hyakusen", name: "百戰", battle: true, desc: "統率對傷害的加成提高。" },
+
+    /* v13 專屬特技：每位武將一項，只掛在原武將身上 */
+    fortyEightCastles: { id: "fortyEightCastles", name: "四十八城", unique: true, owner: "yoshisuke", desc: "築城與安民成效提高，善於鞏固領地城防並安定民心。" },
+    obiRestoration: { id: "obiRestoration", name: "飫肥再興", unique: true, owner: "suketaka", battle: true, desc: "攻城時對城防造成更高傷害，首次攻破城防時自身士氣回升。" },
+    kunikuzushi: { id: "kunikuzushi", name: "國崩", unique: true, owner: "sorin", battle: true, desc: "每戰一次，成功施展火計時大幅打擊敵軍士氣，並提高傷害。" },
+    raikiri: { id: "raikiri", name: "雷切", unique: true, owner: "dosetsu", battle: true, desc: "士氣高昂時，突擊更具威勢，每戰首次命中的突擊震懾敵軍。" },
+    ladyCastellan: { id: "ladyCastellan", name: "女城督", unique: true, owner: "ginchiyo", battle: true, desc: "築城成效提高，親自守城時麾下部隊更能承受敵軍攻擊。" },
+    hizenBear: { id: "hizenBear", name: "肥前之熊", unique: true, owner: "takanobu", battle: true, desc: "兵力多於交戰敵軍時，正面攻擊更強，令對手士氣加速下滑。" },
+    imayamaRaid: { id: "imayamaRaid", name: "今山奇襲", unique: true, owner: "nabeshima", battle: true, desc: "戰鬥首回合發動伏兵時威力提高，成功奇襲可重挫敵軍士氣。" },
+    loyalPledge: { id: "loyalPledge", name: "義約", unique: true, owner: "yoshihi", battle: true, desc: "家中忠誠較不易動搖，戰場上危急時仍能堅守軍心。" },
+    osumiLion: { id: "osumiLion", name: "大隅雄獅", unique: true, owner: "kanetsugu", battle: true, desc: "在山丘與森林中突擊威力提高，善於利用險地對抗敵軍。" },
+    koshosan: { id: "koshosan", name: "古處山", unique: true, owner: "tanemi", battle: true, desc: "駐守山丘或森林時，部隊所受傷害減少，陣地更難被突破。" },
+    yanagawaWorks: { id: "yanagawaWorks", name: "柳川治水", unique: true, owner: "akimori", desc: "開墾與築城成效提高，善於經營水鄉領地並鞏固城池。" },
+    threeArrows: { id: "threeArrows", name: "三矢之訓", unique: true, owner: "motonari", battle: true, desc: "鄰接兩支以上友軍時，自身攻擊增強，受擊時也更能穩住軍心。" },
+    householdSteward: { id: "householdSteward", name: "家政之才", unique: true, owner: "takamoto", desc: "振興商業與封賞成效提高，善於充實財政並維繫家臣向心力。" },
+    saninVanguard: { id: "saninVanguard", name: "山陰猛將", unique: true, owner: "motoharu", battle: true, desc: "掌握陣形剋制優勢時，正面攻擊與突擊將造成更高傷害。" },
+    setouchiTactician: { id: "setouchiTactician", name: "瀨戶智將", unique: true, owner: "takakage", battle: true, desc: "鄰近河川作戰時攻守更有利，能藉水域地形掌握交戰優勢。" },
+    uwaiLedger: { id: "uwaiLedger", name: "覺兼日錄", unique: true, owner: "uwai", desc: "精於掌理軍中帳冊，徵兵與訓練所需金錢皆有所節省。" },
+    ijuuinGate: { id: "ijuuinGate", name: "志布志門", unique: true, owner: "ijuuin", battle: true, desc: "扼守橋上要道時更能抵禦兵力損失，牢牢守住軍中門戶。" },
+    niinoMusashi: { id: "niinoMusashi", name: "鬼武藏", unique: true, owner: "niino", battle: true, desc: "槍勢沉雄，普通攻擊命中高昂士氣的敵軍時更能挫其銳氣。" },
+    yoshimasuStillGuard: { id: "yoshimasuStillGuard", name: "松尾靜守", unique: true, owner: "yoshimasu", battle: true, desc: "沉著整頓軍伍，採方圓陣待機時可恢復自身部隊士氣。" },
+    imadaVanguard: { id: "imadaVanguard", name: "肥後先鋒", unique: true, owner: "imada", battle: true, desc: "擔任前線先鋒，戰鬥首回合對尚未行動的敵軍攻勢更盛。" },
+    yoshiokaTreaty: { id: "yoshiokaTreaty", name: "密約之筆", unique: true, owner: "yoshioka", desc: "善於以書信維繫諸家交情，出使贈禮所需金錢較少。" },
+    joChikaMasonry: { id: "joChikaMasonry", name: "隈本修城", unique: true, owner: "jo_chika", desc: "熟知城池修築之法，築城所需金錢較少，便於長久經營。" },
+    shigaMarketRoute: { id: "shigaMarketRoute", name: "岡城商路", unique: true, owner: "shiga", desc: "熟悉山間商路，領地民心安定時振興商業的成效更高。" },
+    taharaKinReward: { id: "taharaKinReward", name: "血親之志", unique: true, owner: "tahara", desc: "極為看重家督的認可，獲得知行封賞時忠誠提升更多。" },
+    onoFlankAdvance: { id: "onoFlankAdvance", name: "翼門突破", unique: true, owner: "ono", battle: true, desc: "善於自敵軍側翼切入，與友軍合擊時可更有效瓦解敵軍。" },
+    sennoRallyBanner: { id: "sennoRallyBanner", name: "不亂軍旗", unique: true, owner: "senno", battle: true, desc: "每戰一次，鄰接友軍因受擊而軍心動搖時為其穩住陣腳。" },
+    arimaHaruFalseOrder: { id: "arimaHaruFalseOrder", name: "海口密使", unique: true, owner: "arima_haru", battle: true, desc: "熟悉沿海軍情，自水域附近施展偽報時更容易惑亂敵軍。" },
+    eriguchiCrushGuard: { id: "eriguchiCrushGuard", name: "熊掌破陣", unique: true, owner: "eriguchi", battle: true, desc: "擅長破開堅密敵陣，對採方圓陣的敵軍發動攻擊時更強。" },
+    nobukaneSiegeStores: { id: "nobukaneSiegeStores", name: "守業固糧", unique: true, owner: "nobukane", battle: true, desc: "擅長維持守城軍的補給，圍城期間能減少城中兵糧消耗。" },
+    fukamiMountainMarch: { id: "fukamiMountainMarch", name: "球磨軍圖", unique: true, owner: "fukami", battle: true, desc: "熟知山間道路，每回合自山丘或森林出發時移動更遠。" },
+    haruhiroSeasonPurse: { id: "haruhiroSeasonPurse", name: "球磨家計", unique: true, owner: "haruhiro", desc: "善於掌理家中財政，安定之城每季可取得更多金錢收入。" },
+    nejimeFordRoute: { id: "nejimeFordRoute", name: "大隅潮路", unique: true, owner: "nejime", battle: true, desc: "熟悉沿岸水道，能涉過河川並在渡河後保持軍伍士氣。" },
+    kanesadaLandRest: { id: "kanesadaLandRest", name: "堂親治邑", unique: true, owner: "kanesada", desc: "重視自身領地的安定，民心低落時休養安民的成效更高。" },
+    tanesadaFirstMarch: { id: "tanesadaFirstMarch", name: "疾行傳令", unique: true, owner: "tanesada", battle: true, desc: "善於迅速奉命出陣，戰鬥首回合可率先完成軍伍部署。" },
+    shizunawaPursuit: { id: "shizunawaPursuit", name: "柳川追勢", unique: true, owner: "shizunawa", battle: true, desc: "每戰一次，追擊軍心已動搖的敵軍時可發揮更強攻勢。" },
+    kodamaLowLoyaltyPlot: { id: "kodamaLowLoyaltyPlot", name: "小倉密書", unique: true, owner: "kodama", desc: "善於察覺敵家內部裂痕，調略忠誠低落的武將時更易成功。" },
+    nawatadaSortie: { id: "nawatadaSortie", name: "破曉出陣", unique: true, owner: "nawatada", battle: true, desc: "每戰一次，守城時率先出擊，可藉反攻之勢鼓舞自身軍心。" },
+    nawaakiHoldLine: { id: "nawaakiHoldLine", name: "八代固陣", unique: true, owner: "nawaaki", battle: true, desc: "駐守城池時善用方圓陣，麾下軍伍不易因敵軍猛攻而動搖。" },
+    hongoFlank: { id: "hongoFlank", name: "迂迴騎", unique: true, owner: "hongo", battle: true, desc: "與友軍形成夾擊時，普通攻擊更具威力，善於繞至敵軍側面。" },
+    kabayamaCoast: { id: "kabayamaCoast", name: "海風先", unique: true, owner: "kabayama", battle: true, desc: "鄰近水域時行動更為迅速，善於搶先占據沿岸有利位置。" },
+    itoKuniLedger: { id: "itoKuniLedger", name: "實帳", unique: true, owner: "ito_kuni", desc: "掌管倉庫時能節省徵兵支出，使領地保有更多可用金錢。" },
+    itoSukeFollow: { id: "itoSukeFollow", name: "應旗槍", unique: true, owner: "ito_suke", battle: true, desc: "鄰接友軍時首次普通攻擊命中，可使自身士氣更加振奮。" },
+    itoYoshiTrail: { id: "itoYoshiTrail", name: "山宴密語", unique: true, owner: "ito_yoshi", battle: true, desc: "身處山丘時更易施展偽報，善於借山間地勢擾亂敵軍判斷。" },
+    otomoChikaCourtesy: { id: "otomoChikaCourtesy", name: "靜席", unique: true, owner: "otomo_chika", desc: "出使贈禮時善於斟酌言辭，以較少金錢維繫兩家往來。" },
+    takitaIronStep: { id: "takitaIronStep", name: "硬陣", unique: true, owner: "takita", battle: true, desc: "採用魚鱗陣遭普通攻擊時更能抵住敵軍，陣腳不易被突破。" },
+    usukiAStores: { id: "usukiAStores", name: "耐饑城", unique: true, owner: "usuki_a", battle: true, desc: "親自守城時善於節制糧食用度，使城中存糧維持更久。" },
+    yufuStill: { id: "yufuStill", name: "不退言", unique: true, owner: "yufu", battle: true, desc: "鄰近友軍士氣低落時能穩住軍心，使危急中的友軍重拾鬥志。" },
+    tachibanaKaneShadow: { id: "tachibanaKaneShadow", name: "輕影", unique: true, owner: "tachibana_kane", battle: true, desc: "首回合穿行森林時腳步輕捷，能較早抵達預定的作戰位置。" },
+    enjojiInk: { id: "enjojiInk", name: "藏鋒書", unique: true, owner: "enjoji", desc: "善於修飾密信，對忠誠尚未動搖的敵方家臣也較易進行調略。" },
+    narimatsuWatch: { id: "narimatsuWatch", name: "值夜寨", unique: true, owner: "narimatsu", battle: true, desc: "首回合駐守時警戒嚴密，可減輕敵方伏兵夾擊造成的損失。" },
+    kinoshitaMReward: { id: "kinoshitaMReward", name: "求知行", unique: true, owner: "kinoshita_m", desc: "獲得知行封賞時更願為家督效力，適合以領地賞賜維繫忠心。" },
+    indoGate: { id: "indoGate", name: "門聽", unique: true, owner: "indo", battle: true, desc: "駐守橋上時善於辨認敵軍來路，可減輕敵方正面攻擊的損失。" },
+    sagaraYoriVoice: { id: "sagaraYoriVoice", name: "童聲令", unique: true, owner: "sagara_yori", battle: true, desc: "施展激勵時可額外振奮最疲弱的鄰近友軍，使其重新整隊。" },
+    sagaraNagaPass: { id: "sagaraNagaPass", name: "出山路", unique: true, owner: "sagara_naga", battle: true, desc: "自山丘走向平原時腳程更快，善於率隊由山地轉入開闊地帶。" },
+    iichiFront: { id: "iichiFront", name: "昂首陣", unique: true, owner: "iichi", battle: true, desc: "採鋒矢陣面對剋制己方的敵陣時，普通攻擊仍能發揮威勢。" },
+    kimotsukiKaneShare: { id: "kimotsukiKaneShare", name: "均知行", unique: true, owner: "kimotsuki_kane", desc: "獲得知行封賞後較少累積不滿，家督可藉此安撫其分配疑慮。" },
+    kimotsukiTomiNight: { id: "kimotsukiTomiNight", name: "暮伏", unique: true, owner: "kimotsuki_tomi", battle: true, desc: "第二回合以後發動首次伏兵時威力提高，善於等待敵軍深入。" },
+    uenoSaneVillage: { id: "uenoSaneVillage", name: "里山安", unique: true, owner: "ueno_sane", desc: "民心低落的領地由她休養安民時，能更快恢復百姓的信任。" },
+    sugiRenSlope: { id: "sugiRenSlope", name: "坡槍", unique: true, owner: "sugi_ren", battle: true, desc: "立於山丘向低地敵軍普通攻擊時威力提高，善於占據坡頂。" },
+    akizukiHaruRide: { id: "akizukiHaruRide", name: "晴騎", unique: true, owner: "akizuki_haru", battle: true, desc: "位於平原且士氣高昂時行動更快，善於搶先調整己方陣勢。" },
+    akizukiFuyuReserve: { id: "akizukiFuyuReserve", name: "箭垛修", unique: true, owner: "akizuki_fuyu", desc: "修整城防薄弱的城池時成效提高，善於補足山城防備缺口。" },
+    tasakiFlood: { id: "tasakiFlood", name: "水夜巡", unique: true, owner: "tasaki", battle: true, desc: "駐守水域附近時警戒更加嚴密，較不易受到敵軍偽報欺騙。" },
+    kamachiShigeBridge: { id: "kamachiShigeBridge", name: "橋奔", unique: true, owner: "kamachi_shige", battle: true, desc: "經由橋梁進軍時能加快腳程，善於率騎隊跨越水鄉阻隔。" },
+    kamachiAkiRefuse: { id: "kamachiAkiRefuse", name: "初拒", unique: true, owner: "kamachi_aki", desc: "忠誠尚穩時較不易受敵方調略動搖，能逐漸學會拒絕誘惑。" },
+    kamachiKaneGranary: { id: "kamachiKaneGranary", name: "山倉", unique: true, owner: "kamachi_kane", desc: "秋收時善於管理領地糧倉，使山中百姓保有更多可用兵糧。" },
+    kikkawaMotoPractice: { id: "kikkawaMotoPractice", name: "習鋒", unique: true, owner: "kikkawa_moto", battle: true, desc: "與敵軍使用相同陣形時首次普通攻擊更強，善於以熟練制勝。" },
+    kobayakawaHideChart: { id: "kobayakawaHideChart", name: "潮圖", unique: true, owner: "kobayakawa_hide", battle: true, desc: "身在橋上或河川時能更早行動，善於掌握渡水部隊的進退。" },
+    nawaMuneMarket: { id: "nawaMuneMarket", name: "寬市", unique: true, owner: "nawa_mune", desc: "民心尚未安定時振興商業仍能收效，善於兼顧市集與百姓生計。" },
+    nawaSukeDrum: { id: "nawaSukeDrum", name: "整陣鼓", unique: true, owner: "nawa_suke", battle: true, desc: "部隊士氣即將崩潰時可擊鼓重整，每戰一次挽回部分軍心。" },
+    nawaHideGate: { id: "nawaHideGate", name: "門外望", unique: true, owner: "nawa_hide", desc: "受委任時較願率隊出城迎敵，但仍會衡量守城與出兵的利弊。" },
+    nawaYukiRush: { id: "nawaYukiRush", name: "開門疾", unique: true, owner: "nawa_yuki", battle: true, desc: "首回合在平原進軍時可多行一步，善於搶占城外開闊地帶。" },
+    osumiTsuHire: { id: "osumiTsuHire", name: "守聘", unique: true, owner: "osumi_tsu", battle: true, desc: "受聘守城時首次遭城防攻擊可減輕牆體損失，善於守住城池。" },
+    amakusaChiTide: { id: "amakusaChiTide", name: "候潮", unique: true, owner: "amakusa_chi", battle: true, desc: "自河川登上陸地後首次普通攻擊更強，善於抓住登岸時機。" },
+    hiradoShioBroker: { id: "hiradoShioBroker", name: "港間金", unique: true, owner: "hirado_shio", desc: "每季結算時若駐在商業繁盛的城池，善於經手貨物以增加金錢收入。" },
+    hyugaAkaneReturn: { id: "hyugaAkaneReturn", name: "再起刀", unique: true, owner: "hyuga_akane", battle: true, desc: "兵力受損後仍能抓住反攻機會，首次普通攻擊可發揮更強威力。" },
+    genkaiMioNight: { id: "genkaiMioNight", name: "夜渡謠", unique: true, owner: "genkai_mio", battle: true, desc: "首回合從水域附近施展偽報時更易成功，善於利用夜航經驗。" },
+    kumaRanHerb: { id: "kumaRanHerb", name: "山藥護", unique: true, owner: "kuma_ran", battle: true, desc: "身處森林或山丘時善於救護傷者，可減輕敵軍火計造成的兵力損失。" },
+    tsukushiKaeChoice: { id: "tsukushiKaeChoice", name: "擇主眼", unique: true, owner: "tsukushi_kae", desc: "與家督相性良好時較少累積不滿，願意長久為合適的主家效力。" },
+    kirishimaSmoke: { id: "kirishimaSmoke", name: "煙火契", unique: true, owner: "kirishima", battle: true, desc: "首次成功火計時借煙勢擾亂敵軍，使受火部隊更難穩住軍心。" },
   };
 
   const FORMATIONS = [
@@ -638,42 +729,42 @@ h1.brand {
     { id: "yoshihiro", name: "島津義弘", surname: "島津", house: "shimazu", lea: 95, val: 98, int: 72, pol: 55, amb: 40, right: 68, aff: 38, skills: ["oniShimazu", "kishuu"], portrait: "assets/portraits/yoshihiro.webp", castle: "kagoshima", fief: 3300, troops: 250, drill: 50, merit: 22, rewards: 80, bio: "次女。臨戰愈是人少愈烈，家中稱其一身足當一軍。" },
     { id: "toshihisa", name: "島津歲久", surname: "島津", house: "shimazu", lea: 75, val: 68, int: 92, pol: 80, amb: 22, right: 98, aff: 118, skills: ["kankotetsu", "chouryaku"], portrait: "assets/portraits/toshihisa.webp", castle: "kajiki", lord: true, fief: 2500, troops: 170, drill: 36, merit: 12, rewards: 80, bio: "三女。是非分明，最不能容忍投機的豐臣型人物。" },
     { id: "iehisa", name: "島津家久", surname: "島津", house: "shimazu", lea: 96, val: 88, int: 90, pol: 50, amb: 58, right: 62, aff: 55, skills: ["tsurinobuse", "yashuu"], portrait: "assets/portraits/iehisa.webp", castle: "kajiki", fief: 2700, troops: 200, drill: 32, merit: 8, rewards: 60, bio: "末女。笑著把敵軍引進口袋，年紀雖輕，卻已經看懂戰場。" },
-    { id: "niino", name: "新納忠元", surname: "新納", house: "shimazu", lea: 70, val: 84, int: 60, pol: 48, amb: 25, right: 82, aff: 70, skills: ["mouju"], castle: "shibushi", lord: true, fief: 1500, troops: 140, drill: 30, merit: 6, rewards: 50, bio: "島津家的槍。這季守志布志，話少，衝鋒時仍不落人後。" },
+    { id: "niino", name: "新納忠元", surname: "新納", house: "shimazu", lea: 70, val: 84, int: 60, pol: 48, amb: 25, right: 82, aff: 70, skills: ["mouju", "niinoMusashi"], castle: "shibushi", lord: true, fief: 1500, troops: 140, drill: 30, merit: 6, rewards: 50, bio: "島津家的槍。這季守志布志，話少，衝鋒時仍不落人後。" },
 
-    { id: "yoshisuke", name: "伊東義祐", surname: "伊東", house: "ito", lea: 62, val: 48, int: 74, pol: 70, amb: 74, right: 34, aff: 90, toyotomiType: true, skills: ["chouryaku", "naisei"], castle: "sadowara", lord: true, fief: 2800, troops: 150, drill: 22, merit: 8, rewards: 70, bio: "日向家督。宴飲與權謀都在行，武略卻常借別人之手。" },
-    { id: "suketaka", name: "伊東祐兵", surname: "伊東", house: "ito", lea: 78, val: 80, int: 64, pol: 55, amb: 52, right: 48, aff: 48, toyotomiType: true, skills: ["kishuu", "mouju"], castle: "obi", lord: true, fief: 2600, troops: 180, drill: 34, merit: 10, rewards: 55, bio: "飫肥城主。識時務，行事近於豐臣型：能屈，也能在亂裡抬起頭。" },
-    { id: "yoshimasu", name: "伊東義益", surname: "伊東", house: "ito", lea: 60, val: 55, int: 58, pol: 50, amb: 36, right: 58, aff: 66, skills: ["teppeki"], castle: "matsuo", fief: 1600, troops: 90, drill: 20, merit: 4, rewards: 40, bio: "義祐之妹。沉默地守著松尾，對家督的奢侈並不開口。" },
+    { id: "yoshisuke", name: "伊東義祐", surname: "伊東", house: "ito", lea: 62, val: 48, int: 74, pol: 70, amb: 74, right: 34, aff: 90, toyotomiType: true, skills: ["chouryaku", "naisei", "fortyEightCastles"], castle: "sadowara", lord: true, fief: 2800, troops: 150, drill: 22, merit: 8, rewards: 70, bio: "日向家督。宴飲與權謀都在行，武略卻常借別人之手。" },
+    { id: "suketaka", name: "伊東祐兵", surname: "伊東", house: "ito", lea: 78, val: 80, int: 64, pol: 55, amb: 52, right: 48, aff: 48, toyotomiType: true, skills: ["kishuu", "mouju", "obiRestoration"], castle: "obi", lord: true, fief: 2600, troops: 180, drill: 34, merit: 10, rewards: 55, bio: "飫肥城主。識時務，行事近於豐臣型：能屈，也能在亂裡抬起頭。" },
+    { id: "yoshimasu", name: "伊東義益", surname: "伊東", house: "ito", lea: 60, val: 55, int: 58, pol: 50, amb: 36, right: 58, aff: 66, skills: ["teppeki", "yoshimasuStillGuard"], castle: "matsuo", fief: 1600, troops: 90, drill: 20, merit: 4, rewards: 40, bio: "義祐之妹。沉默地守著松尾，對家督的奢侈並不開口。" },
 
-    { id: "sorin", name: "大友義鎮", surname: "大友", house: "otomo", lea: 80, val: 55, int: 90, pol: 88, amb: 48, right: 42, aff: 100, skills: ["nanban", "chouryaku"], castle: "funai", lord: true, fief: 4000, troops: 220, drill: 28, merit: 18, rewards: 100, bio: "豐後家督。港口、教堂與密信同時進府內，她都笑著收下。" },
-    { id: "yoshioka", name: "吉岡長增", surname: "吉岡", house: "otomo", lea: 58, val: 40, int: 86, pol: 72, amb: 20, right: 76, aff: 96, skills: ["chouryaku", "naisei"], castle: "funai", fief: 1800, troops: 80, drill: 18, merit: 6, rewards: 60, bio: "義鎮的筆與耳。她把南蠻的帳與九州的盟約算在同一卷裡。" },
-    { id: "tahara", name: "田原親賢", surname: "田原", house: "otomo", lea: 72, val: 70, int: 50, pol: 45, amb: 66, right: 40, aff: 86, skills: ["mouju"], castle: "usuki", lord: true, fief: 2600, troops: 170, drill: 26, merit: 7, rewards: 36, bio: "臼杵城主，義鎮的親族。勇則勇，心裡總覺得家督太把她當外人。" },
+    { id: "sorin", name: "大友義鎮", surname: "大友", house: "otomo", lea: 80, val: 55, int: 90, pol: 88, amb: 48, right: 42, aff: 100, skills: ["nanban", "chouryaku", "kunikuzushi"], castle: "funai", lord: true, fief: 4000, troops: 220, drill: 28, merit: 18, rewards: 100, bio: "豐後家督。港口、教堂與密信同時進府內，她都笑著收下。" },
+    { id: "yoshioka", name: "吉岡長增", surname: "吉岡", house: "otomo", lea: 58, val: 40, int: 86, pol: 72, amb: 20, right: 76, aff: 96, skills: ["chouryaku", "naisei", "yoshiokaTreaty"], castle: "funai", fief: 1800, troops: 80, drill: 18, merit: 6, rewards: 60, bio: "義鎮的筆與耳。她把南蠻的帳與九州的盟約算在同一卷裡。" },
+    { id: "tahara", name: "田原親賢", surname: "田原", house: "otomo", lea: 72, val: 70, int: 50, pol: 45, amb: 66, right: 40, aff: 86, skills: ["mouju", "taharaKinReward"], castle: "usuki", lord: true, fief: 2600, troops: 170, drill: 26, merit: 7, rewards: 36, bio: "臼杵城主，義鎮的親族。勇則勇，心裡總覺得家督太把她當外人。" },
 
-    { id: "dosetsu", name: "立花道雪", surname: "立花", house: "tachibana", lea: 88, val: 86, int: 78, pol: 60, amb: 30, right: 88, aff: 60, skills: ["teppeki", "gekirei"], castle: "tachibana", lord: true, fief: 2600, troops: 180, drill: 46, merit: 20, rewards: 90, bio: "立花家督。病痛與雷鳴都不放在眼裡，只問城還在不在。" },
-    { id: "ginchiyo", name: "立花誾千代", surname: "立花", house: "tachibana", lea: 76, val: 82, int: 70, pol: 58, amb: 35, right: 78, aff: 62, skills: ["shujo", "mouju"], castle: "tachibana", fief: 2000, troops: 140, drill: 40, merit: 12, rewards: 70, bio: "道雪之女。甲胄比禮服合身，守城時全軍都看她的旗。" },
+    { id: "dosetsu", name: "立花道雪", surname: "立花", house: "tachibana", lea: 88, val: 86, int: 78, pol: 60, amb: 30, right: 88, aff: 60, skills: ["teppeki", "gekirei", "raikiri"], castle: "tachibana", lord: true, fief: 2600, troops: 180, drill: 46, merit: 20, rewards: 90, bio: "立花家督。病痛與雷鳴都不放在眼裡，只問城還在不在。" },
+    { id: "ginchiyo", name: "立花誾千代", surname: "立花", house: "tachibana", lea: 76, val: 82, int: 70, pol: 58, amb: 35, right: 78, aff: 62, skills: ["shujo", "mouju", "ladyCastellan"], castle: "tachibana", fief: 2000, troops: 140, drill: 40, merit: 12, rewards: 70, bio: "道雪之女。甲胄比禮服合身，守城時全軍都看她的旗。" },
 
-    { id: "takanobu", name: "龍造寺隆信", surname: "龍造寺", house: "ryuzoji", lea: 84, val: 90, int: 68, pol: 48, amb: 82, right: 30, aff: 28, toyotomiType: true, skills: ["mouju", "dokudan"], castle: "saga", lord: true, fief: 3000, troops: 210, drill: 38, merit: 18, rewards: 70, bio: "肥前家督。人稱熊。要的不是和睦，是把鄰國的印收進自己袖裡。" },
-    { id: "nobukane", name: "龍造寺信周", surname: "龍造寺", house: "ryuzoji", lea: 70, val: 72, int: 60, pol: 55, amb: 28, right: 70, aff: 40, skills: ["teppeki"], castle: "saga", fief: 1800, troops: 120, drill: 28, merit: 6, rewards: 50, bio: "隆信之妹。她負責把熊衝過的城，再真的守住。" },
-    { id: "nabeshima", name: "鍋島直茂", surname: "鍋島", house: "ryuzoji", lea: 86, val: 78, int: 84, pol: 80, amb: 44, right: 72, aff: 50, skills: ["hyakusen", "chouryaku"], castle: "saga", fief: 2200, troops: 150, drill: 36, merit: 10, rewards: 60, bio: "隆信手下最能幹的人。她不多話，可每一步都算過明年。" },
+    { id: "takanobu", name: "龍造寺隆信", surname: "龍造寺", house: "ryuzoji", lea: 84, val: 90, int: 68, pol: 48, amb: 82, right: 30, aff: 28, toyotomiType: true, skills: ["mouju", "dokudan", "hizenBear"], castle: "saga", lord: true, fief: 3000, troops: 210, drill: 38, merit: 18, rewards: 70, bio: "肥前家督。人稱熊。要的不是和睦，是把鄰國的印收進自己袖裡。" },
+    { id: "nobukane", name: "龍造寺信周", surname: "龍造寺", house: "ryuzoji", lea: 70, val: 72, int: 60, pol: 55, amb: 28, right: 70, aff: 40, skills: ["teppeki", "nobukaneSiegeStores"], castle: "saga", fief: 1800, troops: 120, drill: 28, merit: 6, rewards: 50, bio: "隆信之妹。她負責把熊衝過的城，再真的守住。" },
+    { id: "nabeshima", name: "鍋島直茂", surname: "鍋島", house: "ryuzoji", lea: 86, val: 78, int: 84, pol: 80, amb: 44, right: 72, aff: 50, skills: ["hyakusen", "chouryaku", "imayamaRaid"], castle: "saga", fief: 2200, troops: 150, drill: 36, merit: 10, rewards: 60, bio: "隆信手下最能幹的人。她不多話，可每一步都算過明年。" },
 
-    { id: "yoshihi", name: "相良義陽", surname: "相良", house: "sagara", lea: 74, val: 66, int: 70, pol: 68, amb: 36, right: 74, aff: 80, skills: ["meibun", "naisei"], castle: "hitoyoshi", lord: true, fief: 2800, troops: 160, drill: 30, merit: 8, rewards: 70, bio: "人吉家督。她相信山比誓言可靠，仍會為了義而出谷。" },
-    { id: "haruhiro", name: "相良晴廣", surname: "相良", house: "sagara", lea: 60, val: 50, int: 64, pol: 78, amb: 20, right: 80, aff: 85, skills: ["naisei"], castle: "hitoyoshi", fief: 1600, troops: 80, drill: 18, merit: 4, rewards: 50, bio: "義陽之母。早已不親征，仍把球磨的帳冊看得比刀清楚。" },
+    { id: "yoshihi", name: "相良義陽", surname: "相良", house: "sagara", lea: 74, val: 66, int: 70, pol: 68, amb: 36, right: 74, aff: 80, skills: ["meibun", "naisei", "loyalPledge"], castle: "hitoyoshi", lord: true, fief: 2800, troops: 160, drill: 30, merit: 8, rewards: 70, bio: "人吉家督。她相信山比誓言可靠，仍會為了義而出谷。" },
+    { id: "haruhiro", name: "相良晴廣", surname: "相良", house: "sagara", lea: 60, val: 50, int: 64, pol: 78, amb: 20, right: 80, aff: 85, skills: ["naisei", "haruhiroSeasonPurse"], castle: "hitoyoshi", fief: 1600, troops: 80, drill: 18, merit: 4, rewards: 50, bio: "義陽之母。早已不親征，仍把球磨的帳冊看得比刀清楚。" },
 
-    { id: "kanetsugu", name: "肝付兼續", surname: "肝付", house: "kimotsuki", lea: 80, val: 88, int: 55, pol: 42, amb: 60, right: 50, aff: 30, skills: ["kishuu", "mouju"], castle: "takayama", lord: true, fief: 2400, troops: 170, drill: 36, merit: 10, rewards: 50, bio: "大隅家督。與島津是打出來的舊識，她不打算先低頭。" },
-    { id: "kanesada", name: "肝付兼定", surname: "肝付", house: "kimotsuki", lea: 64, val: 60, int: 58, pol: 48, amb: 58, right: 46, aff: 92, skills: ["shujo"], castle: "takayama", fief: 1600, troops: 90, drill: 16, merit: 3, rewards: 28, bio: "兼續的堂姊妹。守得住城，卻覺得自己的知行永遠少一截。" },
+    { id: "kanetsugu", name: "肝付兼續", surname: "肝付", house: "kimotsuki", lea: 80, val: 88, int: 55, pol: 42, amb: 60, right: 50, aff: 30, skills: ["kishuu", "mouju", "osumiLion"], castle: "takayama", lord: true, fief: 2400, troops: 170, drill: 36, merit: 10, rewards: 50, bio: "大隅家督。與島津是打出來的舊識，她不打算先低頭。" },
+    { id: "kanesada", name: "肝付兼定", surname: "肝付", house: "kimotsuki", lea: 64, val: 60, int: 58, pol: 48, amb: 58, right: 46, aff: 92, skills: ["shujo", "kanesadaLandRest"], castle: "takayama", fief: 1600, troops: 90, drill: 16, merit: 3, rewards: 28, bio: "兼續的堂姊妹。守得住城，卻覺得自己的知行永遠少一截。" },
 
-    { id: "tanemi", name: "秋月種實", surname: "秋月", house: "akizuki", lea: 76, val: 70, int: 72, pol: 64, amb: 38, right: 68, aff: 92, skills: ["teppeki", "gekirei"], castle: "akizuki", lord: true, fief: 2400, troops: 150, drill: 32, merit: 8, rewards: 60, bio: "秋月家督。山城是她的盾，盟約只是盾上的漆。" },
-    { id: "tanesada", name: "秋月種貞", surname: "秋月", house: "akizuki", lea: 58, val: 62, int: 50, pol: 44, amb: 32, right: 60, aff: 88, skills: ["kishuu"], castle: "akizuki", fief: 1400, troops: 80, drill: 20, merit: 3, rewards: 36, bio: "種實之妹。騎馬比寫字快，奉命時從不問第二句。" },
+    { id: "tanemi", name: "秋月種實", surname: "秋月", house: "akizuki", lea: 76, val: 70, int: 72, pol: 64, amb: 38, right: 68, aff: 92, skills: ["teppeki", "gekirei", "koshosan"], castle: "akizuki", lord: true, fief: 2400, troops: 150, drill: 32, merit: 8, rewards: 60, bio: "秋月家督。山城是她的盾，盟約只是盾上的漆。" },
+    { id: "tanesada", name: "秋月種貞", surname: "秋月", house: "akizuki", lea: 58, val: 62, int: 50, pol: 44, amb: 32, right: 60, aff: 88, skills: ["kishuu", "tanesadaFirstMarch"], castle: "akizuki", fief: 1400, troops: 80, drill: 20, merit: 3, rewards: 36, bio: "種實之妹。騎馬比寫字快，奉命時從不問第二句。" },
 
-    { id: "akimori", name: "蒲池鑑盛", surname: "蒲池", house: "kamachi", lea: 72, val: 68, int: 66, pol: 70, amb: 34, right: 77, aff: 70, skills: ["meibun", "shujo"], castle: "yanagawa", lord: true, fief: 2400, troops: 140, drill: 28, merit: 7, rewards: 60, bio: "柳川家督。她把義字看得比城牆高，因此常睡不好。" },
-    { id: "shizunawa", name: "蒲池鎮漣", surname: "蒲池", house: "kamachi", lea: 66, val: 74, int: 48, pol: 40, amb: 48, right: 45, aff: 58, skills: ["kishuu"], castle: "yanagawa", fief: 1800, troops: 110, drill: 24, merit: 4, rewards: 36, bio: "鑑盛之女。想用一場勝仗證明柳川不是誰的走廊。" },
+    { id: "akimori", name: "蒲池鑑盛", surname: "蒲池", house: "kamachi", lea: 72, val: 68, int: 66, pol: 70, amb: 34, right: 77, aff: 70, skills: ["meibun", "shujo", "yanagawaWorks"], castle: "yanagawa", lord: true, fief: 2400, troops: 140, drill: 28, merit: 7, rewards: 60, bio: "柳川家督。她把義字看得比城牆高，因此常睡不好。" },
+    { id: "shizunawa", name: "蒲池鎮漣", surname: "蒲池", house: "kamachi", lea: 66, val: 74, int: 48, pol: 40, amb: 48, right: 45, aff: 58, skills: ["kishuu", "shizunawaPursuit"], castle: "yanagawa", fief: 1800, troops: 110, drill: 24, merit: 4, rewards: 36, bio: "鑑盛之女。想用一場勝仗證明柳川不是誰的走廊。" },
 
-    { id: "motonari", name: "毛利元就", surname: "毛利", house: "mori", lea: 90, val: 62, int: 96, pol: 85, amb: 35, right: 70, aff: 15, skills: ["chouryaku", "meibun"], castle: "kokura", lord: true, fief: 1900, troops: 120, drill: 40, merit: 30, rewards: 100, bio: "中國路的老狐，親自把印帶到小倉。三支箭，她要女兒們自己握緊。" },
-    { id: "takamoto", name: "毛利隆元", surname: "毛利", house: "mori", lea: 78, val: 60, int: 74, pol: 88, amb: 22, right: 82, aff: 20, skills: ["naisei", "meibun"], castle: "kokura", fief: 1500, troops: 90, drill: 26, merit: 10, rewards: 70, bio: "元就的長女。不爭鋒芒，把遠征的糧與人心都補上。" },
-    { id: "motoharu", name: "吉川元春", surname: "吉川", house: "mori", lea: 88, val: 94, int: 60, pol: 50, amb: 40, right: 75, aff: 22, skills: ["mouju", "teppeki"], castle: "kokura", fief: 2200, troops: 170, drill: 48, merit: 16, rewards: 70, bio: "元就之女，吉川家的槍。她覺得戰書比書信誠實。" },
-    { id: "takakage", name: "小早川隆景", surname: "小早川", house: "mori", lea: 92, val: 74, int: 93, pol: 90, amb: 28, right: 80, aff: 18, skills: ["hyakusen", "suigun"], castle: "kokura", fief: 1800, troops: 120, drill: 40, merit: 14, rewards: 70, bio: "元就之女。水陸都能排陣，也看得出哪一仗不該打。" },
+    { id: "motonari", name: "毛利元就", surname: "毛利", house: "mori", lea: 90, val: 62, int: 96, pol: 85, amb: 35, right: 70, aff: 15, skills: ["chouryaku", "meibun", "threeArrows"], castle: "kokura", lord: true, fief: 1900, troops: 120, drill: 40, merit: 30, rewards: 100, bio: "中國路的老狐，親自把印帶到小倉。三支箭，她要女兒們自己握緊。" },
+    { id: "takamoto", name: "毛利隆元", surname: "毛利", house: "mori", lea: 78, val: 60, int: 74, pol: 88, amb: 22, right: 82, aff: 20, skills: ["naisei", "meibun", "householdSteward"], castle: "kokura", fief: 1500, troops: 90, drill: 26, merit: 10, rewards: 70, bio: "元就的長女。不爭鋒芒，把遠征的糧與人心都補上。" },
+    { id: "motoharu", name: "吉川元春", surname: "吉川", house: "mori", lea: 88, val: 94, int: 60, pol: 50, amb: 40, right: 75, aff: 22, skills: ["mouju", "teppeki", "saninVanguard"], castle: "kokura", fief: 2200, troops: 170, drill: 48, merit: 16, rewards: 70, bio: "元就之女，吉川家的槍。她覺得戰書比書信誠實。" },
+    { id: "takakage", name: "小早川隆景", surname: "小早川", house: "mori", lea: 92, val: 74, int: 93, pol: 90, amb: 28, right: 80, aff: 18, skills: ["hyakusen", "suigun", "setouchiTactician"], castle: "kokura", fief: 1800, troops: 120, drill: 40, merit: 14, rewards: 70, bio: "元就之女。水陸都能排陣，也看得出哪一仗不該打。" },
 
-    { id: "nawaaki", name: "名和顯忠", surname: "名和", house: "nawa", lea: 68, val: 72, int: 52, pol: 50, amb: 44, right: 58, aff: 48, skills: ["shujo", "kishuu"], castle: "yatsushiro", lord: true, fief: 2400, troops: 140, drill: 24, merit: 5, rewards: 40, bio: "八代家督。河口的城不大，她仍把旗升得比誰都直。" },
-    { id: "nawatada", name: "名和忠茂", surname: "名和", house: "nawa", lea: 55, val: 64, int: 46, pol: 42, amb: 36, right: 52, aff: 52, skills: ["mouju"], castle: "yatsushiro", fief: 1600, troops: 90, drill: 18, merit: 2, rewards: 30, bio: "顯忠之妹。兵力不多時，她仍會先一步跨出城門。" },
+    { id: "nawaaki", name: "名和顯忠", surname: "名和", house: "nawa", lea: 68, val: 72, int: 52, pol: 50, amb: 44, right: 58, aff: 48, skills: ["shujo", "kishuu", "nawaakiHoldLine"], castle: "yatsushiro", lord: true, fief: 2400, troops: 140, drill: 24, merit: 5, rewards: 40, bio: "八代家督。河口的城不大，她仍把旗升得比誰都直。" },
+    { id: "nawatada", name: "名和忠茂", surname: "名和", house: "nawa", lea: 55, val: 64, int: 46, pol: 42, amb: 36, right: 52, aff: 52, skills: ["mouju", "nawatadaSortie"], castle: "yatsushiro", fief: 1600, troops: 90, drill: 18, merit: 2, rewards: 30, bio: "顯忠之妹。兵力不多時，她仍會先一步跨出城門。" },
   ];
 
   const RELATIONS = [
@@ -747,71 +838,71 @@ h1.brand {
 (function () {
   const D = globalThis.NBDATA;
   const extra = [
-    { id: "ijuuin", name: "伊集院忠朗", surname: "伊集院", house: "shimazu", role: "major", age: 34, lea: 74, val: 78, int: 64, pol: 58, amb: 32, right: 76, aff: 68, skills: ["teppeki"], castle: "shibushi", fief: 900, troops: 90, drill: 28, merit: 6, rewards: 40, bio: "薩摩的老槍，被派去守志布志。她把城門看得比自己的名字重。", look: "Square-jawed woman, 34, black hair in a tight warrior knot, dark indigo armor, naginata, calm severe eyes" },
-    { id: "uwai", name: "上井覺兼", surname: "上井", house: "shimazu", role: "major", age: 31, lea: 68, val: 60, int: 80, pol: 72, amb: 28, right: 80, aff: 74, skills: ["naisei"], castle: "kagoshima", fief: 800, troops: 50, drill: 18, merit: 4, rewards: 36, bio: "日記寫得比刀快。義久問糧，她已經把數字備好。", look: "Slender clerk-warrior, 31, hair half-up with a wooden pin, sand-colored kimono under light armor, writing brush, thoughtful smile" },
-    { id: "hongo", name: "北鄉時久", surname: "北鄉", house: "shimazu", role: "minor", age: 27, lea: 66, val: 72, int: 52, pol: 48, amb: 36, right: 64, aff: 60, skills: ["kishuu"], castle: "shibushi", fief: 600, troops: 55, drill: 20, merit: 2, rewards: 24, bio: "從加治木調到志布志的騎。路一窄，她就想從側面繞過去。", look: "Athletic woman, 27, high ponytail, dusty blue riding armor, bow, windblown eager expression" },
-    { id: "kabayama", name: "樺山久高", surname: "樺山", house: "shimazu", role: "minor", age: 24, lea: 60, val: 70, int: 58, pol: 44, amb: 40, right: 62, aff: 55, skills: ["yashuu"], castle: "shibushi", fief: 800, troops: 80, drill: 18, merit: 1, rewards: 24, bio: "被派到志布志看東海岸。夜路她熟，海風比加治木硬。", look: "Youthful woman, 24, short tousled hair, black night cloak over gray armor, short spear, mischievous grin" },
+    { id: "ijuuin", name: "伊集院忠朗", surname: "伊集院", house: "shimazu", role: "major", age: 34, lea: 74, val: 78, int: 64, pol: 58, amb: 32, right: 76, aff: 68, skills: ["teppeki", "ijuuinGate"], castle: "shibushi", fief: 900, troops: 90, drill: 28, merit: 6, rewards: 40, bio: "薩摩的老槍，被派去守志布志。她把城門看得比自己的名字重。", look: "Square-jawed woman, 34, black hair in a tight warrior knot, dark indigo armor, naginata, calm severe eyes" },
+    { id: "uwai", name: "上井覺兼", surname: "上井", house: "shimazu", role: "major", age: 31, lea: 68, val: 60, int: 80, pol: 72, amb: 28, right: 80, aff: 74, skills: ["naisei", "uwaiLedger"], castle: "kagoshima", fief: 800, troops: 50, drill: 18, merit: 4, rewards: 36, bio: "日記寫得比刀快。義久問糧，她已經把數字備好。", look: "Slender clerk-warrior, 31, hair half-up with a wooden pin, sand-colored kimono under light armor, writing brush, thoughtful smile" },
+    { id: "hongo", name: "北鄉時久", surname: "北鄉", house: "shimazu", role: "minor", age: 27, lea: 66, val: 72, int: 52, pol: 48, amb: 36, right: 64, aff: 60, skills: ["kishuu", "hongoFlank"], castle: "shibushi", fief: 600, troops: 55, drill: 20, merit: 2, rewards: 24, bio: "從加治木調到志布志的騎。路一窄，她就想從側面繞過去。", look: "Athletic woman, 27, high ponytail, dusty blue riding armor, bow, windblown eager expression" },
+    { id: "kabayama", name: "樺山久高", surname: "樺山", house: "shimazu", role: "minor", age: 24, lea: 60, val: 70, int: 58, pol: 44, amb: 40, right: 62, aff: 55, skills: ["yashuu", "kabayamaCoast"], castle: "shibushi", fief: 800, troops: 80, drill: 18, merit: 1, rewards: 24, bio: "被派到志布志看東海岸。夜路她熟，海風比加治木硬。", look: "Youthful woman, 24, short tousled hair, black night cloak over gray armor, short spear, mischievous grin" },
 
-    { id: "ito_yoshi", name: "伊東義清", surname: "伊東", house: "ito", role: "minor", age: 26, lea: 58, val: 52, int: 66, pol: 60, amb: 42, right: 50, aff: 70, skills: ["chouryaku"], castle: "matsuo", lord: true, fief: 900, troops: 80, drill: 16, merit: 2, rewards: 28, bio: "義祐的姪女，守北日向的松尾。宴會上的笑，在山上變成看路的眼。", look: "Elegant woman, 26, long loose hair, pale green kimono with gold thread, folding fan, polite half-smile" },
-    { id: "ito_suke", name: "伊東祐松", surname: "伊東", house: "ito", role: "minor", age: 23, lea: 64, val: 74, int: 48, pol: 40, amb: 38, right: 55, aff: 52, skills: ["mouju"], castle: "obi", fief: 500, troops: 42, drill: 22, merit: 2, rewards: 20, bio: "飫肥的槍。祐兵點頭她就衝，不問第二句。", look: "Stocky fighter, 23, braided hair, sea-green armor, yari spear, fierce open-mouthed shout" },
-    { id: "ito_kuni", name: "伊東國兼", surname: "伊東", house: "ito", role: "minor", age: 29, lea: 61, val: 50, int: 70, pol: 68, amb: 30, right: 66, aff: 77, skills: ["naisei"], castle: "matsuo", fief: 500, troops: 30, drill: 10, merit: 2, rewards: 28, bio: "把松尾的倉鍵掛在腰上。她討厭空帳。", look: "Soft-faced steward, 29, neat bun, moss-green robe, abacus and keys, worried gentle eyes" },
+    { id: "ito_yoshi", name: "伊東義清", surname: "伊東", house: "ito", role: "minor", age: 26, lea: 58, val: 52, int: 66, pol: 60, amb: 42, right: 50, aff: 70, skills: ["chouryaku", "itoYoshiTrail"], castle: "matsuo", lord: true, fief: 900, troops: 80, drill: 16, merit: 2, rewards: 28, bio: "義祐的姪女，守北日向的松尾。宴會上的笑，在山上變成看路的眼。", look: "Elegant woman, 26, long loose hair, pale green kimono with gold thread, folding fan, polite half-smile" },
+    { id: "ito_suke", name: "伊東祐松", surname: "伊東", house: "ito", role: "minor", age: 23, lea: 64, val: 74, int: 48, pol: 40, amb: 38, right: 55, aff: 52, skills: ["mouju", "itoSukeFollow"], castle: "obi", fief: 500, troops: 42, drill: 22, merit: 2, rewards: 20, bio: "飫肥的槍。祐兵點頭她就衝，不問第二句。", look: "Stocky fighter, 23, braided hair, sea-green armor, yari spear, fierce open-mouthed shout" },
+    { id: "ito_kuni", name: "伊東國兼", surname: "伊東", house: "ito", role: "minor", age: 29, lea: 61, val: 50, int: 70, pol: 68, amb: 30, right: 66, aff: 77, skills: ["naisei", "itoKuniLedger"], castle: "matsuo", fief: 500, troops: 30, drill: 10, merit: 2, rewards: 28, bio: "把松尾的倉鍵掛在腰上。她討厭空帳。", look: "Soft-faced steward, 29, neat bun, moss-green robe, abacus and keys, worried gentle eyes" },
 
-    { id: "imada", name: "一萬田鑑實", surname: "一萬田", house: "otomo", role: "major", age: 36, lea: 76, val: 70, int: 72, pol: 64, amb: 40, right: 58, aff: 88, skills: ["hyakusen"], castle: "waifu", fief: 900, troops: 90, drill: 26, merit: 8, rewards: 40, bio: "隈本的前線。義鎮談盟，她負責把肥後的路守住。", look: "Tall commander, 36, hair in a lacquered crown, crimson armor with gold lacing, tachi sword, confident stare" },
-    { id: "shiga", name: "志賀親度", surname: "志賀", house: "otomo", role: "major", age: 33, lea: 70, val: 62, int: 78, pol: 74, amb: 26, right: 72, aff: 94, skills: ["nanban"], castle: "oka", lord: true, fief: 1100, troops: 80, drill: 20, merit: 6, rewards: 40, bio: "志賀氏之女。岡城的崖比府內的碼頭難走，她仍把南蠻的帳算進山裡。", look: "Cosmopolitan woman, 33, wavy hair with a foreign bead pin, wine-red coat over mountain armor, closed fan, amused look" },
-    { id: "usuki_a", name: "臼杵鑑速", surname: "臼杵", house: "otomo", role: "minor", age: 40, lea: 72, val: 66, int: 60, pol: 58, amb: 24, right: 70, aff: 84, skills: ["shujo"], castle: "usuki", fief: 700, troops: 55, drill: 24, merit: 6, rewards: 34, bio: "臼杵的牆。她說城要先餓過一次，才知道哪裡漏。", look: "Weathered woman, 40, gray-streaked bun, rust-red armor, matchlock, stern lined face" },
-    { id: "takita", name: "田北紹鐵", surname: "田北", house: "otomo", role: "minor", age: 28, lea: 63, val: 76, int: 44, pol: 36, amb: 48, right: 42, aff: 80, skills: ["mouju"], castle: "oka", fief: 500, troops: 44, drill: 20, merit: 2, rewards: 18, bio: "脾氣硬。被派去岡城以後，皺眉的對象從賞賜變成山路。", look: "Hot-tempered woman, 28, cropped hair, scar on cheek, iron-red breastplate, nodachi, scowling" },
-    { id: "otomo_chika", name: "大友親家", surname: "大友", house: "otomo", role: "minor", age: 22, lea: 58, val: 54, int: 68, pol: 62, amb: 34, right: 56, aff: 98, skills: ["chouryaku"], castle: "waifu", fief: 500, troops: 32, drill: 10, merit: 1, rewards: 22, bio: "義鎮的姪女，被送到隈本看肥後。學外交，也學怎麼在席上不先開口。", look: "Young noble, 22, long center-parted hair, white and crimson kimono, rosary, shy attentive eyes" },
+    { id: "imada", name: "一萬田鑑實", surname: "一萬田", house: "otomo", role: "major", age: 36, lea: 76, val: 70, int: 72, pol: 64, amb: 40, right: 58, aff: 88, skills: ["hyakusen", "imadaVanguard"], castle: "waifu", fief: 900, troops: 90, drill: 26, merit: 8, rewards: 40, bio: "隈本的前線。義鎮談盟，她負責把肥後的路守住。", look: "Tall commander, 36, hair in a lacquered crown, crimson armor with gold lacing, tachi sword, confident stare" },
+    { id: "shiga", name: "志賀親度", surname: "志賀", house: "otomo", role: "major", age: 33, lea: 70, val: 62, int: 78, pol: 74, amb: 26, right: 72, aff: 94, skills: ["nanban", "shigaMarketRoute"], castle: "oka", lord: true, fief: 1100, troops: 80, drill: 20, merit: 6, rewards: 40, bio: "志賀氏之女。岡城的崖比府內的碼頭難走，她仍把南蠻的帳算進山裡。", look: "Cosmopolitan woman, 33, wavy hair with a foreign bead pin, wine-red coat over mountain armor, closed fan, amused look" },
+    { id: "usuki_a", name: "臼杵鑑速", surname: "臼杵", house: "otomo", role: "minor", age: 40, lea: 72, val: 66, int: 60, pol: 58, amb: 24, right: 70, aff: 84, skills: ["shujo", "usukiAStores"], castle: "usuki", fief: 700, troops: 55, drill: 24, merit: 6, rewards: 34, bio: "臼杵的牆。她說城要先餓過一次，才知道哪裡漏。", look: "Weathered woman, 40, gray-streaked bun, rust-red armor, matchlock, stern lined face" },
+    { id: "takita", name: "田北紹鐵", surname: "田北", house: "otomo", role: "minor", age: 28, lea: 63, val: 76, int: 44, pol: 36, amb: 48, right: 42, aff: 80, skills: ["mouju", "takitaIronStep"], castle: "oka", fief: 500, troops: 44, drill: 20, merit: 2, rewards: 18, bio: "脾氣硬。被派去岡城以後，皺眉的對象從賞賜變成山路。", look: "Hot-tempered woman, 28, cropped hair, scar on cheek, iron-red breastplate, nodachi, scowling" },
+    { id: "otomo_chika", name: "大友親家", surname: "大友", house: "otomo", role: "minor", age: 22, lea: 58, val: 54, int: 68, pol: 62, amb: 34, right: 56, aff: 98, skills: ["chouryaku", "otomoChikaCourtesy"], castle: "waifu", fief: 500, troops: 32, drill: 10, merit: 1, rewards: 22, bio: "義鎮的姪女，被送到隈本看肥後。學外交，也學怎麼在席上不先開口。", look: "Young noble, 22, long center-parted hair, white and crimson kimono, rosary, shy attentive eyes" },
 
-    { id: "senno", name: "薦野增時", surname: "薦野", house: "tachibana", role: "major", age: 38, lea: 80, val: 74, int: 70, pol: 60, amb: 22, right: 84, aff: 64, skills: ["hyakusen"], castle: "tachibana", fief: 800, troops: 60, drill: 30, merit: 8, rewards: 40, bio: "道雪的左右手。雷聲再大，她先看旗還正不正。", look: "Solid officer, 38, hair tied with white cord, plum armor, war fan, steady unblinking gaze" },
-    { id: "ono", name: "小野鎮幸", surname: "小野", house: "tachibana", role: "major", age: 34, lea: 77, val: 80, int: 66, pol: 52, amb: 30, right: 78, aff: 66, skills: ["kishuu"], castle: "tachibana", fief: 700, troops: 58, drill: 32, merit: 6, rewards: 34, bio: "立花山的先陣。她喜歡把敵軍的側翼當成門口。", look: "Lean cavalrywoman, 34, side ponytail, violet-gray armor, bow and horsehair whip, sharp grin" },
-    { id: "yufu", name: "由布惟信", surname: "由布", house: "tachibana", role: "minor", age: 45, lea: 70, val: 68, int: 74, pol: 66, amb: 18, right: 86, aff: 58, skills: ["meibun"], castle: "tachibana", fief: 600, troops: 40, drill: 22, merit: 10, rewards: 40, bio: "老卒裡最安靜的一個。新人問該不該退，她只搖頭。", look: "Older veteran, 45, silver-streaked hair, faded plum armor, naginata, kind tired eyes" },
-    { id: "tachibana_kane", name: "立花鑑貞", surname: "立花", house: "tachibana", role: "minor", age: 20, lea: 62, val: 73, int: 55, pol: 42, amb: 36, right: 70, aff: 63, skills: ["yashuu"], castle: "tachibana", fief: 500, troops: 36, drill: 16, merit: 1, rewards: 18, bio: "誾千代的影子。甲胄還新，腳步已經很輕。", look: "Young woman, 20, bobbed hair with a white hachimaki, bright plum armor, short sword, bright determined face" },
+    { id: "senno", name: "薦野增時", surname: "薦野", house: "tachibana", role: "major", age: 38, lea: 80, val: 74, int: 70, pol: 60, amb: 22, right: 84, aff: 64, skills: ["hyakusen", "sennoRallyBanner"], castle: "tachibana", fief: 800, troops: 60, drill: 30, merit: 8, rewards: 40, bio: "道雪的左右手。雷聲再大，她先看旗還正不正。", look: "Solid officer, 38, hair tied with white cord, plum armor, war fan, steady unblinking gaze" },
+    { id: "ono", name: "小野鎮幸", surname: "小野", house: "tachibana", role: "major", age: 34, lea: 77, val: 80, int: 66, pol: 52, amb: 30, right: 78, aff: 66, skills: ["kishuu", "onoFlankAdvance"], castle: "tachibana", fief: 700, troops: 58, drill: 32, merit: 6, rewards: 34, bio: "立花山的先陣。她喜歡把敵軍的側翼當成門口。", look: "Lean cavalrywoman, 34, side ponytail, violet-gray armor, bow and horsehair whip, sharp grin" },
+    { id: "yufu", name: "由布惟信", surname: "由布", house: "tachibana", role: "minor", age: 45, lea: 70, val: 68, int: 74, pol: 66, amb: 18, right: 86, aff: 58, skills: ["meibun", "yufuStill"], castle: "tachibana", fief: 600, troops: 40, drill: 22, merit: 10, rewards: 40, bio: "老卒裡最安靜的一個。新人問該不該退，她只搖頭。", look: "Older veteran, 45, silver-streaked hair, faded plum armor, naginata, kind tired eyes" },
+    { id: "tachibana_kane", name: "立花鑑貞", surname: "立花", house: "tachibana", role: "minor", age: 20, lea: 62, val: 73, int: 55, pol: 42, amb: 36, right: 70, aff: 63, skills: ["yashuu", "tachibanaKaneShadow"], castle: "tachibana", fief: 500, troops: 36, drill: 16, merit: 1, rewards: 18, bio: "誾千代的影子。甲胄還新，腳步已經很輕。", look: "Young woman, 20, bobbed hair with a white hachimaki, bright plum armor, short sword, bright determined face" },
 
-    { id: "eriguchi", name: "江里口信常", surname: "江里口", house: "ryuzoji", role: "major", age: 36, lea: 78, val: 82, int: 58, pol: 48, amb: 46, right: 50, aff: 36, skills: ["mouju"], castle: "saga", fief: 800, troops: 66, drill: 28, merit: 7, rewards: 30, bio: "肥前的熊掌。隆信笑的時候，她已經在數敵旗。", look: "Broad-shouldered woman, 36, wild half-tied hair, brown bear-fur shoulder guard, kanabo club, hungry grin" },
-    { id: "narimatsu", name: "成松信勝", surname: "成松", house: "ryuzoji", role: "minor", age: 30, lea: 72, val: 76, int: 54, pol: 46, amb: 38, right: 60, aff: 42, skills: ["teppeki"], castle: "hinoe", fief: 500, troops: 44, drill: 22, merit: 3, rewards: 24, bio: "守寨的人。從佐賀調到日野江以後，她仍只問今晚誰值夜。", look: "Compact guard, 30, low bun, ochre armor, spear, watchful narrow eyes" },
-    { id: "enjoji", name: "圓城寺信胤", surname: "圓城寺", house: "ryuzoji", role: "minor", age: 33, lea: 64, val: 58, int: 76, pol: 62, amb: 34, right: 55, aff: 44, skills: ["chouryaku"], castle: "saga", fief: 500, troops: 32, drill: 12, merit: 3, rewards: 22, bio: "隆信的筆。密信出去之前，她會先改掉太像熊的句子。", look: "Narrow-faced strategist, 33, ink-stained sleeves, brown kimono, closed fan, sly quiet smile" },
-    { id: "kinoshita_m", name: "木下昌直", surname: "木下", house: "ryuzoji", role: "minor", age: 27, lea: 66, val: 70, int: 50, pol: 44, amb: 42, right: 48, aff: 30, skills: ["kishuu"], castle: "saga", fief: 500, troops: 40, drill: 18, merit: 2, rewards: 16, bio: "想要更多知行。仗打得不差，嘴也跟著不差。", look: "Restless woman, 27, messy topknot, tan armor, katana, dissatisfied pout" },
+    { id: "eriguchi", name: "江里口信常", surname: "江里口", house: "ryuzoji", role: "major", age: 36, lea: 78, val: 82, int: 58, pol: 48, amb: 46, right: 50, aff: 36, skills: ["mouju", "eriguchiCrushGuard"], castle: "saga", fief: 800, troops: 66, drill: 28, merit: 7, rewards: 30, bio: "肥前的熊掌。隆信笑的時候，她已經在數敵旗。", look: "Broad-shouldered woman, 36, wild half-tied hair, brown bear-fur shoulder guard, kanabo club, hungry grin" },
+    { id: "narimatsu", name: "成松信勝", surname: "成松", house: "ryuzoji", role: "minor", age: 30, lea: 72, val: 76, int: 54, pol: 46, amb: 38, right: 60, aff: 42, skills: ["teppeki", "narimatsuWatch"], castle: "hinoe", fief: 500, troops: 44, drill: 22, merit: 3, rewards: 24, bio: "守寨的人。從佐賀調到日野江以後，她仍只問今晚誰值夜。", look: "Compact guard, 30, low bun, ochre armor, spear, watchful narrow eyes" },
+    { id: "enjoji", name: "圓城寺信胤", surname: "圓城寺", house: "ryuzoji", role: "minor", age: 33, lea: 64, val: 58, int: 76, pol: 62, amb: 34, right: 55, aff: 44, skills: ["chouryaku", "enjojiInk"], castle: "saga", fief: 500, troops: 32, drill: 12, merit: 3, rewards: 22, bio: "隆信的筆。密信出去之前，她會先改掉太像熊的句子。", look: "Narrow-faced strategist, 33, ink-stained sleeves, brown kimono, closed fan, sly quiet smile" },
+    { id: "kinoshita_m", name: "木下昌直", surname: "木下", house: "ryuzoji", role: "minor", age: 27, lea: 66, val: 70, int: 50, pol: 44, amb: 42, right: 48, aff: 30, skills: ["kishuu", "kinoshitaMReward"], castle: "saga", fief: 500, troops: 40, drill: 18, merit: 2, rewards: 16, bio: "想要更多知行。仗打得不差，嘴也跟著不差。", look: "Restless woman, 27, messy topknot, tan armor, katana, dissatisfied pout" },
 
-    { id: "fukami", name: "深水賴金", surname: "深水", house: "sagara", role: "major", age: 42, lea: 73, val: 64, int: 76, pol: 80, amb: 20, right: 82, aff: 82, skills: ["naisei"], castle: "hitoyoshi", fief: 800, troops: 48, drill: 16, merit: 8, rewards: 44, bio: "球磨的帳房與軍師。山路哪段會塌，她比地圖準。", look: "Mature woman, 42, hair in a low loop, deep green kimono, map scroll, calm mountain-weathered face" },
-    { id: "indo", name: "犬童賴安", surname: "犬童", house: "sagara", role: "minor", age: 31, lea: 68, val: 74, int: 50, pol: 46, amb: 28, right: 72, aff: 78, skills: ["shujo"], castle: "hitoyoshi", fief: 500, troops: 42, drill: 20, merit: 3, rewards: 24, bio: "人吉的門。她認得每一個不該進來的腳步。", look: "Gatekeeper, 31, practical bun, forest-green armor, naginata, alert dog-like eyes" },
-    { id: "sagara_naga", name: "相良長每", surname: "相良", house: "sagara", role: "minor", age: 24, lea: 60, val: 66, int: 58, pol: 52, amb: 33, right: 68, aff: 84, skills: ["meibun"], castle: "hitoyoshi", fief: 500, troops: 34, drill: 12, merit: 1, rewards: 20, bio: "義陽的姪女。她相信山，也開始相信出山。", look: "Young highlander, 24, braided crown, leaf-green armor, short bow, hopeful open face" },
-    { id: "sagara_yori", name: "相良賴房", surname: "相良", house: "sagara", role: "minor", age: 19, lea: 52, val: 58, int: 48, pol: 44, amb: 30, right: 64, aff: 86, skills: ["gekirei"], castle: "hitoyoshi", fief: 400, troops: 24, drill: 8, merit: 0, rewards: 16, bio: "最小的一個。嗓門卻夠讓整隊人停下來聽。", look: "Teen girl, 19, loose twin braids, simple green kimono and light cuirass, wooden staff, bright shouting expression" },
+    { id: "fukami", name: "深水賴金", surname: "深水", house: "sagara", role: "major", age: 42, lea: 73, val: 64, int: 76, pol: 80, amb: 20, right: 82, aff: 82, skills: ["naisei", "fukamiMountainMarch"], castle: "hitoyoshi", fief: 800, troops: 48, drill: 16, merit: 8, rewards: 44, bio: "球磨的帳房與軍師。山路哪段會塌，她比地圖準。", look: "Mature woman, 42, hair in a low loop, deep green kimono, map scroll, calm mountain-weathered face" },
+    { id: "indo", name: "犬童賴安", surname: "犬童", house: "sagara", role: "minor", age: 31, lea: 68, val: 74, int: 50, pol: 46, amb: 28, right: 72, aff: 78, skills: ["shujo", "indoGate"], castle: "hitoyoshi", fief: 500, troops: 42, drill: 20, merit: 3, rewards: 24, bio: "人吉的門。她認得每一個不該進來的腳步。", look: "Gatekeeper, 31, practical bun, forest-green armor, naginata, alert dog-like eyes" },
+    { id: "sagara_naga", name: "相良長每", surname: "相良", house: "sagara", role: "minor", age: 24, lea: 60, val: 66, int: 58, pol: 52, amb: 33, right: 68, aff: 84, skills: ["meibun", "sagaraNagaPass"], castle: "hitoyoshi", fief: 500, troops: 34, drill: 12, merit: 1, rewards: 20, bio: "義陽的姪女。她相信山，也開始相信出山。", look: "Young highlander, 24, braided crown, leaf-green armor, short bow, hopeful open face" },
+    { id: "sagara_yori", name: "相良賴房", surname: "相良", house: "sagara", role: "minor", age: 19, lea: 52, val: 58, int: 48, pol: 44, amb: 30, right: 64, aff: 86, skills: ["gekirei", "sagaraYoriVoice"], castle: "hitoyoshi", fief: 400, troops: 24, drill: 8, merit: 0, rewards: 16, bio: "最小的一個。嗓門卻夠讓整隊人停下來聽。", look: "Teen girl, 19, loose twin braids, simple green kimono and light cuirass, wooden staff, bright shouting expression" },
 
-    { id: "nejime", name: "禰寢重長", surname: "禰寢", house: "kimotsuki", role: "major", age: 35, lea: 74, val: 80, int: 56, pol: 48, amb: 52, right: 46, aff: 40, skills: ["kishuu"], castle: "takayama", fief: 800, troops: 60, drill: 26, merit: 6, rewards: 28, bio: "大隅海岸的人。兼續需要船的時候，先找她。", look: "Coastal warlord, 35, sun-browned, hair in a high knot, bronze armor, naval spear, proud squint" },
-    { id: "iichi", name: "伊地知重興", surname: "伊地知", house: "kimotsuki", role: "minor", age: 29, lea: 66, val: 70, int: 52, pol: 44, amb: 40, right: 54, aff: 38, skills: ["mouju"], castle: "takayama", fief: 500, troops: 40, drill: 18, merit: 2, rewards: 18, bio: "高山的衝陣。她跟兼續一樣不愛先低頭。", look: "Fierce woman, 29, windblown hair, copper armor, katana drawn pose, gritted teeth" },
-    { id: "kimotsuki_kane", name: "肝付兼亮", surname: "肝付", house: "kimotsuki", role: "minor", age: 26, lea: 58, val: 60, int: 64, pol: 55, amb: 44, right: 48, aff: 70, skills: ["chouryaku"], castle: "takayama", fief: 500, troops: 30, drill: 10, merit: 1, rewards: 16, bio: "兼續的堂妹。她覺得堂姊的知行分得不夠勻。", look: "Sharp cousin, 26, side-swept bangs, ochre kimono, hidden dagger, calculating half-lidded eyes" },
-    { id: "kimotsuki_tomi", name: "肝付兼利", surname: "肝付", house: "kimotsuki", role: "minor", age: 22, lea: 55, val: 64, int: 46, pol: 40, amb: 36, right: 52, aff: 34, skills: ["yashuu"], castle: "takayama", fief: 400, troops: 28, drill: 12, merit: 0, rewards: 14, bio: "夜襲的學徒。白天話少，天一黑就活過來。", look: "Quiet youth, 22, black hood half down, dark bronze armor, short blade, night-bright eyes" },
+    { id: "nejime", name: "禰寢重長", surname: "禰寢", house: "kimotsuki", role: "major", age: 35, lea: 74, val: 80, int: 56, pol: 48, amb: 52, right: 46, aff: 40, skills: ["kishuu", "nejimeFordRoute"], castle: "takayama", fief: 800, troops: 60, drill: 26, merit: 6, rewards: 28, bio: "大隅海岸的人。兼續需要船的時候，先找她。", look: "Coastal warlord, 35, sun-browned, hair in a high knot, bronze armor, naval spear, proud squint" },
+    { id: "iichi", name: "伊地知重興", surname: "伊地知", house: "kimotsuki", role: "minor", age: 29, lea: 66, val: 70, int: 52, pol: 44, amb: 40, right: 54, aff: 38, skills: ["mouju", "iichiFront"], castle: "takayama", fief: 500, troops: 40, drill: 18, merit: 2, rewards: 18, bio: "高山的衝陣。她跟兼續一樣不愛先低頭。", look: "Fierce woman, 29, windblown hair, copper armor, katana drawn pose, gritted teeth" },
+    { id: "kimotsuki_kane", name: "肝付兼亮", surname: "肝付", house: "kimotsuki", role: "minor", age: 26, lea: 58, val: 60, int: 64, pol: 55, amb: 44, right: 48, aff: 70, skills: ["chouryaku", "kimotsukiKaneShare"], castle: "takayama", fief: 500, troops: 30, drill: 10, merit: 1, rewards: 16, bio: "兼續的堂妹。她覺得堂姊的知行分得不夠勻。", look: "Sharp cousin, 26, side-swept bangs, ochre kimono, hidden dagger, calculating half-lidded eyes" },
+    { id: "kimotsuki_tomi", name: "肝付兼利", surname: "肝付", house: "kimotsuki", role: "minor", age: 22, lea: 55, val: 64, int: 46, pol: 40, amb: 36, right: 52, aff: 34, skills: ["yashuu", "kimotsukiTomiNight"], castle: "takayama", fief: 400, troops: 28, drill: 12, merit: 0, rewards: 14, bio: "夜襲的學徒。白天話少，天一黑就活過來。", look: "Quiet youth, 22, black hood half down, dark bronze armor, short blade, night-bright eyes" },
 
-    { id: "akizuki_fuyu", name: "秋月種冬", surname: "秋月", house: "akizuki", role: "minor", age: 33, lea: 70, val: 64, int: 68, pol: 66, amb: 26, right: 74, aff: 90, skills: ["shujo"], castle: "akizuki", fief: 600, troops: 44, drill: 18, merit: 4, rewards: 30, bio: "種實的從妹。山城的水櫃與箭垛都歸她管。", look: "Reserved woman, 33, neat looped hair, violet-gray armor, war fan, moonlit calm face" },
-    { id: "sugi_ren", name: "杉連緒", surname: "杉", house: "akizuki", role: "minor", age: 28, lea: 64, val: 72, int: 50, pol: 42, amb: 32, right: 66, aff: 86, skills: ["teppeki"], castle: "akizuki", fief: 500, troops: 40, drill: 20, merit: 2, rewards: 22, bio: "杉氏的槍。她站在坡上的時候，下面的人會自動讓路。", look: "Hill fighter, 28, cedar-needle hairpin, purple sash armor, yari, proud upright posture" },
-    { id: "ueno_sane", name: "上野實久", surname: "上野", house: "akizuki", role: "minor", age: 25, lea: 58, val: 60, int: 62, pol: 56, amb: 30, right: 64, aff: 88, skills: ["naisei"], castle: "akizuki", fief: 450, troops: 28, drill: 10, merit: 1, rewards: 18, bio: "管里山的田。她說民心比石牆先裂。", look: "Village-bred officer, 25, soft bun, lavender kimono and light plates, hoe-shaped war fan, earnest face" },
-    { id: "akizuki_haru", name: "秋月晴種", surname: "秋月", house: "akizuki", role: "minor", age: 21, lea: 56, val: 68, int: 48, pol: 40, amb: 34, right: 60, aff: 91, skills: ["gekirei"], castle: "akizuki", fief: 400, troops: 26, drill: 12, merit: 0, rewards: 16, bio: "種貞的伴。騎馬學得快，諫言還學得慢。", look: "Sunny youth, 21, high ribbon ponytail, light purple armor, small bow, wide cheerful smile" },
+    { id: "akizuki_fuyu", name: "秋月種冬", surname: "秋月", house: "akizuki", role: "minor", age: 33, lea: 70, val: 64, int: 68, pol: 66, amb: 26, right: 74, aff: 90, skills: ["shujo", "akizukiFuyuReserve"], castle: "akizuki", fief: 600, troops: 44, drill: 18, merit: 4, rewards: 30, bio: "種實的從妹。山城的水櫃與箭垛都歸她管。", look: "Reserved woman, 33, neat looped hair, violet-gray armor, war fan, moonlit calm face" },
+    { id: "sugi_ren", name: "杉連緒", surname: "杉", house: "akizuki", role: "minor", age: 28, lea: 64, val: 72, int: 50, pol: 42, amb: 32, right: 66, aff: 86, skills: ["teppeki", "sugiRenSlope"], castle: "akizuki", fief: 500, troops: 40, drill: 20, merit: 2, rewards: 22, bio: "杉氏的槍。她站在坡上的時候，下面的人會自動讓路。", look: "Hill fighter, 28, cedar-needle hairpin, purple sash armor, yari, proud upright posture" },
+    { id: "ueno_sane", name: "上野實久", surname: "上野", house: "akizuki", role: "minor", age: 25, lea: 58, val: 60, int: 62, pol: 56, amb: 30, right: 64, aff: 88, skills: ["naisei", "uenoSaneVillage"], castle: "akizuki", fief: 450, troops: 28, drill: 10, merit: 1, rewards: 18, bio: "管里山的田。她說民心比石牆先裂。", look: "Village-bred officer, 25, soft bun, lavender kimono and light plates, hoe-shaped war fan, earnest face" },
+    { id: "akizuki_haru", name: "秋月晴種", surname: "秋月", house: "akizuki", role: "minor", age: 21, lea: 56, val: 68, int: 48, pol: 40, amb: 34, right: 60, aff: 91, skills: ["gekirei", "akizukiHaruRide"], castle: "akizuki", fief: 400, troops: 26, drill: 12, merit: 0, rewards: 16, bio: "種貞的伴。騎馬學得快，諫言還學得慢。", look: "Sunny youth, 21, high ribbon ponytail, light purple armor, small bow, wide cheerful smile" },
 
-    { id: "kamachi_kane", name: "蒲池鑑貞", surname: "蒲池", house: "kamachi", role: "minor", age: 32, lea: 68, val: 62, int: 64, pol: 70, amb: 24, right: 76, aff: 72, skills: ["naisei"], castle: "korasan", lord: true, fief: 800, troops: 50, drill: 16, merit: 4, rewards: 32, bio: "高良山上的倉。鑑盛講義，她負責讓山上的人也吃得起飯。", look: "Gentle administrator, 32, low chignon, teal kimono, ledger book, compassionate eyes" },
-    { id: "kamachi_shige", name: "蒲池鎮久", surname: "蒲池", house: "kamachi", role: "minor", age: 27, lea: 64, val: 72, int: 50, pol: 44, amb: 36, right: 58, aff: 64, skills: ["kishuu"], castle: "yanagawa", fief: 500, troops: 40, drill: 18, merit: 2, rewards: 18, bio: "鎮漣的姊妹。她想證明柳川的馬不必借別人的路。", look: "River rider, 27, wet-look ponytail, teal armor, spear, competitive smile" },
-    { id: "tasaki", name: "田崎鎮貞", surname: "田崎", house: "kamachi", role: "minor", age: 36, lea: 70, val: 66, int: 60, pol: 58, amb: 22, right: 74, aff: 68, skills: ["shujo"], castle: "yanagawa", fief: 550, troops: 38, drill: 20, merit: 4, rewards: 26, bio: "水鄉的守將。漲水的夜，她不睡在乾的那一側。", look: "River warden, 36, hair pinned with a reed, blue-green armor, boat hook spear, soaked calm expression" },
-    { id: "kamachi_aki", name: "蒲池鑑盈", surname: "蒲池", house: "kamachi", role: "minor", age: 23, lea: 55, val: 58, int: 66, pol: 60, amb: 28, right: 70, aff: 74, skills: ["meibun"], castle: "korasan", fief: 450, troops: 26, drill: 8, merit: 1, rewards: 16, bio: "跟著鑑貞上了高良山。還在學怎麼把「不」字說出口。", look: "Soft young woman, 23, shoulder-length hair, pale teal kimono, unstrung bow, obedient nervous smile" },
+    { id: "kamachi_kane", name: "蒲池鑑貞", surname: "蒲池", house: "kamachi", role: "minor", age: 32, lea: 68, val: 62, int: 64, pol: 70, amb: 24, right: 76, aff: 72, skills: ["naisei", "kamachiKaneGranary"], castle: "korasan", lord: true, fief: 800, troops: 50, drill: 16, merit: 4, rewards: 32, bio: "高良山上的倉。鑑盛講義，她負責讓山上的人也吃得起飯。", look: "Gentle administrator, 32, low chignon, teal kimono, ledger book, compassionate eyes" },
+    { id: "kamachi_shige", name: "蒲池鎮久", surname: "蒲池", house: "kamachi", role: "minor", age: 27, lea: 64, val: 72, int: 50, pol: 44, amb: 36, right: 58, aff: 64, skills: ["kishuu", "kamachiShigeBridge"], castle: "yanagawa", fief: 500, troops: 40, drill: 18, merit: 2, rewards: 18, bio: "鎮漣的姊妹。她想證明柳川的馬不必借別人的路。", look: "River rider, 27, wet-look ponytail, teal armor, spear, competitive smile" },
+    { id: "tasaki", name: "田崎鎮貞", surname: "田崎", house: "kamachi", role: "minor", age: 36, lea: 70, val: 66, int: 60, pol: 58, amb: 22, right: 74, aff: 68, skills: ["shujo", "tasakiFlood"], castle: "yanagawa", fief: 550, troops: 38, drill: 20, merit: 4, rewards: 26, bio: "水鄉的守將。漲水的夜，她不睡在乾的那一側。", look: "River warden, 36, hair pinned with a reed, blue-green armor, boat hook spear, soaked calm expression" },
+    { id: "kamachi_aki", name: "蒲池鑑盈", surname: "蒲池", house: "kamachi", role: "minor", age: 23, lea: 55, val: 58, int: 66, pol: 60, amb: 28, right: 70, aff: 74, skills: ["meibun", "kamachiAkiRefuse"], castle: "korasan", fief: 450, troops: 26, drill: 8, merit: 1, rewards: 16, bio: "跟著鑑貞上了高良山。還在學怎麼把「不」字說出口。", look: "Soft young woman, 23, shoulder-length hair, pale teal kimono, unstrung bow, obedient nervous smile" },
 
-    { id: "kodama", name: "兒玉就方", surname: "兒玉", house: "mori", role: "major", age: 44, lea: 74, val: 60, int: 82, pol: 78, amb: 18, right: 80, aff: 24, skills: ["chouryaku"], castle: "kokura", fief: 700, troops: 40, drill: 16, merit: 12, rewards: 48, bio: "元就的舊筆。小倉的密信，最後都要過她的眼。", look: "Elder strategist, 44, silver bun, dark green scholar robe and light armor, closed fan, knowing eyes" },
-    { id: "kikkawa_moto", name: "吉川元資", surname: "吉川", house: "mori", role: "minor", age: 20, lea: 62, val: 76, int: 48, pol: 40, amb: 34, right: 72, aff: 26, skills: ["mouju"], castle: "kokura", fief: 500, troops: 36, drill: 18, merit: 1, rewards: 18, bio: "元春的姪女。她模仿姑姑的衝法，還差一點狠。", look: "Young charger, 20, high tail, green armor with red lacing, katana, eager imitation of a veteran" },
-    { id: "kobayakawa_hide", name: "小早川秀子", surname: "小早川", house: "mori", role: "minor", age: 18, lea: 60, val: 58, int: 74, pol: 66, amb: 26, right: 76, aff: 20, skills: ["suigun"], castle: "kokura", fief: 450, troops: 28, drill: 12, merit: 1, rewards: 16, bio: "隆景帶在身邊的晚輩。問水戰，她答得比年紀老成。", look: "Delicate teen, 18, neat bangs, sea-green armor, naval fan, precociously calm face" },
+    { id: "kodama", name: "兒玉就方", surname: "兒玉", house: "mori", role: "major", age: 44, lea: 74, val: 60, int: 82, pol: 78, amb: 18, right: 80, aff: 24, skills: ["chouryaku", "kodamaLowLoyaltyPlot"], castle: "kokura", fief: 700, troops: 40, drill: 16, merit: 12, rewards: 48, bio: "元就的舊筆。小倉的密信，最後都要過她的眼。", look: "Elder strategist, 44, silver bun, dark green scholar robe and light armor, closed fan, knowing eyes" },
+    { id: "kikkawa_moto", name: "吉川元資", surname: "吉川", house: "mori", role: "minor", age: 20, lea: 62, val: 76, int: 48, pol: 40, amb: 34, right: 72, aff: 26, skills: ["mouju", "kikkawaMotoPractice"], castle: "kokura", fief: 500, troops: 36, drill: 18, merit: 1, rewards: 18, bio: "元春的姪女。她模仿姑姑的衝法，還差一點狠。", look: "Young charger, 20, high tail, green armor with red lacing, katana, eager imitation of a veteran" },
+    { id: "kobayakawa_hide", name: "小早川秀子", surname: "小早川", house: "mori", role: "minor", age: 18, lea: 60, val: 58, int: 74, pol: 66, amb: 26, right: 76, aff: 20, skills: ["suigun", "kobayakawaHideChart"], castle: "kokura", fief: 450, troops: 28, drill: 12, merit: 1, rewards: 16, bio: "隆景帶在身邊的晚輩。問水戰，她答得比年紀老成。", look: "Delicate teen, 18, neat bangs, sea-green armor, naval fan, precociously calm face" },
 
-    { id: "nawa_mune", name: "名和宗貞", surname: "名和", house: "nawa", role: "minor", age: 34, lea: 66, val: 64, int: 58, pol: 60, amb: 30, right: 64, aff: 50, skills: ["naisei"], castle: "yatsushiro", fief: 550, troops: 34, drill: 12, merit: 3, rewards: 22, bio: "八代的市。她把河口的稅收到不至於逼出一揆。", look: "Market warden, 34, practical tie, brown kimono, coin string, pragmatic half-smile" },
-    { id: "nawa_yuki", name: "名和行忠", surname: "名和", house: "nawa", role: "minor", age: 28, lea: 62, val: 70, int: 46, pol: 40, amb: 38, right: 56, aff: 46, skills: ["kishuu"], castle: "yatsushiro", fief: 500, troops: 38, drill: 16, merit: 2, rewards: 16, bio: "顯忠的從妹。城門一開她就想騎到對岸去。", look: "Impatient rider, 28, flying hair, brown leather armor, spear, forward-leaning stance" },
-    { id: "nawa_suke", name: "名和祐明", surname: "名和", house: "nawa", role: "minor", age: 24, lea: 54, val: 60, int: 56, pol: 48, amb: 33, right: 58, aff: 54, skills: ["gekirei"], castle: "yatsushiro", fief: 400, troops: 26, drill: 10, merit: 1, rewards: 14, bio: "嗓子亮。潰的時候她喊一聲，隊形還能拼回去。", look: "Lively woman, 24, ribboned ponytail, tan armor, war drum stick, open shouting mouth" },
-    { id: "nawa_hide", name: "名和秀信", surname: "名和", house: "nawa", role: "minor", age: 21, lea: 50, val: 62, int: 44, pol: 38, amb: 40, right: 48, aff: 49, skills: ["yashuu"], castle: "yatsushiro", fief: 400, troops: 24, drill: 8, merit: 0, rewards: 12, bio: "想離開八代看看。忠茂說先把這座城守過今年。", look: "Restless youth, 21, uneven bangs, light brown armor, short sword, glance toward the horizon" },
+    { id: "nawa_mune", name: "名和宗貞", surname: "名和", house: "nawa", role: "minor", age: 34, lea: 66, val: 64, int: 58, pol: 60, amb: 30, right: 64, aff: 50, skills: ["naisei", "nawaMuneMarket"], castle: "yatsushiro", fief: 550, troops: 34, drill: 12, merit: 3, rewards: 22, bio: "八代的市。她把河口的稅收到不至於逼出一揆。", look: "Market warden, 34, practical tie, brown kimono, coin string, pragmatic half-smile" },
+    { id: "nawa_yuki", name: "名和行忠", surname: "名和", house: "nawa", role: "minor", age: 28, lea: 62, val: 70, int: 46, pol: 40, amb: 38, right: 56, aff: 46, skills: ["kishuu", "nawaYukiRush"], castle: "yatsushiro", fief: 500, troops: 38, drill: 16, merit: 2, rewards: 16, bio: "顯忠的從妹。城門一開她就想騎到對岸去。", look: "Impatient rider, 28, flying hair, brown leather armor, spear, forward-leaning stance" },
+    { id: "nawa_suke", name: "名和祐明", surname: "名和", house: "nawa", role: "minor", age: 24, lea: 54, val: 60, int: 56, pol: 48, amb: 33, right: 58, aff: 54, skills: ["gekirei", "nawaSukeDrum"], castle: "yatsushiro", fief: 400, troops: 26, drill: 10, merit: 1, rewards: 14, bio: "嗓子亮。潰的時候她喊一聲，隊形還能拼回去。", look: "Lively woman, 24, ribboned ponytail, tan armor, war drum stick, open shouting mouth" },
+    { id: "nawa_hide", name: "名和秀信", surname: "名和", house: "nawa", role: "minor", age: 21, lea: 50, val: 62, int: 44, pol: 38, amb: 40, right: 48, aff: 49, skills: ["yashuu", "nawaHideGate"], castle: "yatsushiro", fief: 400, troops: 24, drill: 8, merit: 0, rewards: 12, bio: "想離開八代看看。忠茂說先把這座城守過今年。", look: "Restless youth, 21, uneven bangs, light brown armor, short sword, glance toward the horizon" },
 
-    { id: "kirishima", name: "霧島妙", surname: "霧島", house: null, ronin: true, role: "minor", age: 29, lea: 64, val: 70, int: 60, pol: 42, amb: 48, right: 40, aff: 45, skills: ["kashu"], castle: "kagoshima", fief: 0, troops: 40, drill: 14, merit: 0, rewards: 0, bio: "從霧島下來的浪人。她賣火計，不賣名字的由來。", look: "Ronin, 29, ash-smudged loose hair, charred gray kimono, fire gourd, sly smoke-narrowed eyes" },
-    { id: "amakusa_chi", name: "天草千鶴", surname: "天草", house: null, ronin: true, role: "minor", age: 26, lea: 60, val: 66, int: 58, pol: 40, amb: 44, right: 46, aff: 52, skills: ["suigun"], castle: "yatsushiro", fief: 0, troops: 36, drill: 12, merit: 0, rewards: 0, bio: "島上來的船娘。誰給船，她就替誰看潮。", look: "Island sailor, 26, sun-bleached braid, white and indigo happi, boat hook, salt-bright smile" },
-    { id: "hirado_shio", name: "平戶汐", surname: "平戶", house: null, ronin: true, role: "minor", age: 31, lea: 66, val: 62, int: 72, pol: 55, amb: 50, right: 38, aff: 33, skills: ["nanban"], castle: "saga", fief: 0, troops: 30, drill: 10, merit: 0, rewards: 0, bio: "平戶港的中間人。盟約、貨、謠言，她都抽一成。", look: "Port broker, 31, exotic earring, dark blue coat over kimono, ledger, charming untrustworthy smile" },
-    { id: "hyuga_akane", name: "日向茜", surname: "日向", house: null, ronin: true, role: "minor", age: 23, lea: 58, val: 72, int: 46, pol: 36, amb: 42, right: 44, aff: 58, skills: ["mouju"], castle: "obi", fief: 0, troops: 38, drill: 16, merit: 0, rewards: 0, bio: "從伊東的敗仗裡走出來。她還想再打一場屬於自己的。", look: "Battle-worn youth, 23, sunset-red ribbon, patched green armor, chipped katana, stubborn glare" },
-    { id: "tsukushi_kae", name: "筑紫楓", surname: "筑紫", house: null, ronin: true, role: "minor", age: 34, lea: 70, val: 64, int: 68, pol: 62, amb: 36, right: 60, aff: 18, skills: ["hyakusen"], castle: "kokura", fief: 0, troops: 34, drill: 18, merit: 0, rewards: 0, bio: "在豐前與筑前之間換過三次主。她說第四次會選對。", look: "Seasoned ronin, 34, maple-leaf hairpin, layered brown and green armor, tachi, weary knowing smile" },
-    { id: "kuma_ran", name: "球磨蘭", surname: "球磨", house: null, ronin: true, role: "minor", age: 27, lea: 62, val: 68, int: 54, pol: 48, amb: 34, right: 58, aff: 76, skills: ["shujo"], castle: "hitoyoshi", fief: 0, troops: 32, drill: 12, merit: 0, rewards: 0, bio: "山裡的藥與箭都懂一點。人吉肯留她，她就留。", look: "Mountain herbalist, 27, wildflower in hair, deep green travel cloak, short bow, gentle wary eyes" },
-    { id: "genkai_mio", name: "玄界澪", surname: "玄界", house: null, ronin: true, role: "minor", age: 22, lea: 56, val: 60, int: 64, pol: 42, amb: 46, right: 36, aff: 22, skills: ["yashuu"], castle: "tachibana", fief: 0, troops: 28, drill: 10, merit: 0, rewards: 0, bio: "玄界灘打上來的人。她靠夜航吃飯，不靠家名。", look: "Sea waif, 22, damp short hair, black sailor-kimono, knife, moonlit restless eyes" },
-    { id: "osumi_tsu", name: "大隅椿", surname: "大隅", house: null, ronin: true, role: "minor", age: 38, lea: 68, val: 74, int: 52, pol: 46, amb: 30, right: 62, aff: 36, skills: ["teppeki"], castle: "takayama", fief: 0, troops: 42, drill: 22, merit: 0, rewards: 0, bio: "在肝付與島津的夾縫裡活到現在。她只接守城的聘。", look: "Hardened ronin, 38, camellia hairpin, weathered bronze armor, naginata, closed guarded expression" },
+    { id: "kirishima", name: "霧島妙", surname: "霧島", house: null, ronin: true, role: "minor", age: 29, lea: 64, val: 70, int: 60, pol: 42, amb: 48, right: 40, aff: 45, skills: ["kashu", "kirishimaSmoke"], castle: "kagoshima", fief: 0, troops: 40, drill: 14, merit: 0, rewards: 0, bio: "從霧島下來的浪人。她賣火計，不賣名字的由來。", look: "Ronin, 29, ash-smudged loose hair, charred gray kimono, fire gourd, sly smoke-narrowed eyes" },
+    { id: "amakusa_chi", name: "天草千鶴", surname: "天草", house: null, ronin: true, role: "minor", age: 26, lea: 60, val: 66, int: 58, pol: 40, amb: 44, right: 46, aff: 52, skills: ["suigun", "amakusaChiTide"], castle: "yatsushiro", fief: 0, troops: 36, drill: 12, merit: 0, rewards: 0, bio: "島上來的船娘。誰給船，她就替誰看潮。", look: "Island sailor, 26, sun-bleached braid, white and indigo happi, boat hook, salt-bright smile" },
+    { id: "hirado_shio", name: "平戶汐", surname: "平戶", house: null, ronin: true, role: "minor", age: 31, lea: 66, val: 62, int: 72, pol: 55, amb: 50, right: 38, aff: 33, skills: ["nanban", "hiradoShioBroker"], castle: "saga", fief: 0, troops: 30, drill: 10, merit: 0, rewards: 0, bio: "平戶港的中間人。盟約、貨、謠言，她都抽一成。", look: "Port broker, 31, exotic earring, dark blue coat over kimono, ledger, charming untrustworthy smile" },
+    { id: "hyuga_akane", name: "日向茜", surname: "日向", house: null, ronin: true, role: "minor", age: 23, lea: 58, val: 72, int: 46, pol: 36, amb: 42, right: 44, aff: 58, skills: ["mouju", "hyugaAkaneReturn"], castle: "obi", fief: 0, troops: 38, drill: 16, merit: 0, rewards: 0, bio: "從伊東的敗仗裡走出來。她還想再打一場屬於自己的。", look: "Battle-worn youth, 23, sunset-red ribbon, patched green armor, chipped katana, stubborn glare" },
+    { id: "tsukushi_kae", name: "筑紫楓", surname: "筑紫", house: null, ronin: true, role: "minor", age: 34, lea: 70, val: 64, int: 68, pol: 62, amb: 36, right: 60, aff: 18, skills: ["hyakusen", "tsukushiKaeChoice"], castle: "kokura", fief: 0, troops: 34, drill: 18, merit: 0, rewards: 0, bio: "在豐前與筑前之間換過三次主。她說第四次會選對。", look: "Seasoned ronin, 34, maple-leaf hairpin, layered brown and green armor, tachi, weary knowing smile" },
+    { id: "kuma_ran", name: "球磨蘭", surname: "球磨", house: null, ronin: true, role: "minor", age: 27, lea: 62, val: 68, int: 54, pol: 48, amb: 34, right: 58, aff: 76, skills: ["shujo", "kumaRanHerb"], castle: "hitoyoshi", fief: 0, troops: 32, drill: 12, merit: 0, rewards: 0, bio: "山裡的藥與箭都懂一點。人吉肯留她，她就留。", look: "Mountain herbalist, 27, wildflower in hair, deep green travel cloak, short bow, gentle wary eyes" },
+    { id: "genkai_mio", name: "玄界澪", surname: "玄界", house: null, ronin: true, role: "minor", age: 22, lea: 56, val: 60, int: 64, pol: 42, amb: 46, right: 36, aff: 22, skills: ["yashuu", "genkaiMioNight"], castle: "tachibana", fief: 0, troops: 28, drill: 10, merit: 0, rewards: 0, bio: "玄界灘打上來的人。她靠夜航吃飯，不靠家名。", look: "Sea waif, 22, damp short hair, black sailor-kimono, knife, moonlit restless eyes" },
+    { id: "osumi_tsu", name: "大隅椿", surname: "大隅", house: null, ronin: true, role: "minor", age: 38, lea: 68, val: 74, int: 52, pol: 46, amb: 30, right: 62, aff: 36, skills: ["teppeki", "osumiTsuHire"], castle: "takayama", fief: 0, troops: 42, drill: 22, merit: 0, rewards: 0, bio: "在肝付與島津的夾縫裡活到現在。她只接守城的聘。", look: "Hardened ronin, 38, camellia hairpin, weathered bronze armor, naginata, closed guarded expression" },
 
-    { id: "jo_chika", name: "城親冬", surname: "城", house: "otomo", role: "major", age: 36, lea: 73, val: 66, int: 64, pol: 72, amb: 30, right: 76, aff: 92, skills: ["shujo", "naisei"], castle: "waifu", lord: true, fief: 2000, troops: 220, drill: 26, merit: 6, rewards: 46, bio: "隈本的城氏。大友要的是肥後的倉，她要的是這座城還寫著城字。", look: "Steady castellan, 36, hair in a firm loop, crimson armor dulled by dust, naginata, watchful unsmiling face" },
-    { id: "arima_haru", name: "有馬晴純", surname: "有馬", house: "ryuzoji", role: "major", age: 40, lea: 74, val: 64, int: 78, pol: 66, amb: 44, right: 60, aff: 38, skills: ["suigun", "chouryaku"], castle: "hinoe", lord: true, fief: 1500, troops: 100, drill: 22, merit: 5, rewards: 34, bio: "日野江的有馬。這份劇本裡她站在龍造寺一邊，眼裡仍是島原的海。", look: "Coastal lord, 40, salt-streaked hair half pinned, brown armor with a white surcoat, naval fan, reserved calculating eyes" },
+    { id: "jo_chika", name: "城親冬", surname: "城", house: "otomo", role: "major", age: 36, lea: 73, val: 66, int: 64, pol: 72, amb: 30, right: 76, aff: 92, skills: ["shujo", "naisei", "joChikaMasonry"], castle: "waifu", lord: true, fief: 2000, troops: 220, drill: 26, merit: 6, rewards: 46, bio: "隈本的城氏。大友要的是肥後的倉，她要的是這座城還寫著城字。", look: "Steady castellan, 36, hair in a firm loop, crimson armor dulled by dust, naginata, watchful unsmiling face" },
+    { id: "arima_haru", name: "有馬晴純", surname: "有馬", house: "ryuzoji", role: "major", age: 40, lea: 74, val: 64, int: 78, pol: 66, amb: 44, right: 60, aff: 38, skills: ["suigun", "chouryaku", "arimaHaruFalseOrder"], castle: "hinoe", lord: true, fief: 1500, troops: 100, drill: 22, merit: 5, rewards: 34, bio: "日野江的有馬。這份劇本裡她站在龍造寺一邊，眼裡仍是島原的海。", look: "Coastal lord, 40, salt-streaked hair half pinned, brown armor with a white surcoat, naval fan, reserved calculating eyes" },
   ];
 
   const meta = {
@@ -1184,6 +1275,23 @@ h1.brand {
   }
   function hasSkill(g, id) {
     return !!(g && g.skills && g.skills.indexOf(id) >= 0);
+  }
+  /* ---- v13 專屬特技共用小工具 ---- */
+  function fmt1(x) {
+    return Math.round(x * 10) / 10;
+  }
+  function castleHas(c, id) {
+    return !!c && gensIn(c.id, c.houseId).some((g) => hasSkill(g, id));
+  }
+  function addGrief(g, n, quarterly) {
+    if (!g || !(n > 0)) return;
+    if (g.houseId && gensOfHouse(g.houseId).some((o) => hasSkill(o, "loyalPledge"))) n *= 0.75;
+    if (quarterly && hasSkill(g, "tsukushiKaeChoice")) {
+      const hh = house(g.houseId);
+      const lord = hh ? gen(hh.daimyoId) : null;
+      if (lord && compatibility(g, lord) >= 70) n = Math.max(0, n - 1);
+    }
+    g.grievance = Math.min(30, Math.round(((g.grievance || 0) + n) * 100) / 100);
   }
   function formationOf(id) {
     return D.FORMATIONS.find((f) => f.id === id) || D.FORMATIONS[1];
@@ -2098,18 +2206,81 @@ function syncLords() {
   function harvestFactor(c) {
     return 0.58 + (c.order || 0) / 190;
   }
+  function castleGoldMult(c) {
+    let m = 1;
+    if (c.order >= 80 && castleHas(c, "haruhiroSeasonPurse")) m *= 1.15;
+    const capC = commerceCapOf(c);
+    if ((c.commerce || 0) >= capC * 0.5 && castleHas(c, "hiradoShioBroker")) m *= 1.08;
+    return m;
+  }
   function goldPerCommerce(c) {
     const lord = lordOf(c);
     const pol = lord ? lord.pol : 42;
     let per = 4 * (0.78 + pol / 220);
     if (lord && hasSkill(lord, "nanban")) per *= 1.22;
-    return per;
+    return per * castleGoldMult(c);
+  }
+  function fortifyCost(g) {
+    return hasSkill(g, "joChikaMasonry") ? Math.round(32 * 0.8) : 32;
+  }
+  function recruitCost(g) {
+    let c = hasSkill(g, "itoKuniLedger") ? 12 : 14;
+    if (hasSkill(g, "uwaiLedger")) c = Math.round(c * 0.8);
+    return c;
+  }
+  function trainCost(g) {
+    return hasSkill(g, "uwaiLedger") ? Math.round(12 * 0.8) : 12;
+  }
+  function giftCost(g) {
+    let c = 120;
+    if (hasSkill(g, "yoshiokaTreaty")) c = Math.round(c * 0.8);
+    if (hasSkill(g, "otomoChikaCourtesy")) c = Math.max(1, Math.floor(c * 0.9));
+    return c;
+  }
+  function fortifyGain(c, g) {
+    let gain = 1 + Math.floor(g.lea / 45);
+    if (hasSkill(g, "shujo")) gain += 1;
+    let m = 1;
+    if (hasSkill(g, "fortyEightCastles")) m *= 1.2;
+    if (hasSkill(g, "ladyCastellan")) m *= 1.15;
+    if (hasSkill(g, "yanagawaWorks")) m *= 1.18;
+    if (hasSkill(g, "akizukiFuyuReserve") && c.defense <= 50) m *= 1.12;
+    return m === 1 ? gain : fmt1(gain * m);
+  }
+  function restGain(c, g) {
+    let gain = 3 + Math.floor(g.pol / 28);
+    if (hasSkill(g, "naisei")) gain += 2;
+    let m = 1;
+    if (hasSkill(g, "fortyEightCastles")) m *= 1.2;
+    if (c.order <= 50 && hasSkill(g, "kanesadaLandRest")) m *= 1.2;
+    gain = Math.round(gain * m);
+    if (c.order <= 50 && hasSkill(g, "uenoSaneVillage")) gain += 2;
+    return gain;
+  }
+  function rewardPlan(actor, g, kind, amount) {
+    const fief = kind === "fief";
+    let rewards = fief ? 100 : amount;
+    let griefSub = fief ? 3 : 2;
+    if (actor && hasSkill(actor, "householdSteward")) rewards *= 1.2;
+    if (fief) {
+      if (hasSkill(g, "taharaKinReward")) rewards *= 1.2;
+      if (hasSkill(g, "kinoshitaMReward")) rewards += Math.round((3 / 16) * (80 + (g.merit || 0) * 6));
+      if (hasSkill(g, "kimotsukiKaneShare")) griefSub += 3;
+    }
+    return { rewards: Math.round(rewards), griefSub: griefSub };
+  }
+  function applyDefense(c, gain) {
+    const total = Math.min(100, c.defense + (c.defFrac || 0) + gain);
+    c.defense = Math.max(1, Math.floor(total + 1e-9));
+    c.defFrac = c.defense >= 100 ? 0 : Math.round((total - c.defense) * 100) / 100;
+    if (c.defFrac < 0) c.defFrac = 0;
   }
   /* 內政上升值改為「固定值」：只看武將能力（與技能），不隨城的石高／商業升高而縮小；到上限為止。 */
   function reclaimGainBase(g) {
     let gain = 50 + g.pol * 2.6;
     if (hasSkill(g, "naisei")) gain *= 1.25;
     if (hasSkill(g, "saihai")) gain *= 1.15;
+    if (hasSkill(g, "yanagawaWorks")) gain *= 1.18;
     return iround(gain);
   }
   function commerceGainBase(g) {
@@ -2130,6 +2301,9 @@ function syncLords() {
     const cap = commerceCapOf(c);
     if (cap - c.commerce < 0.05) return { gain: 0, cap: cap };
     let gain = commerceGainBase(g);
+    if (hasSkill(g, "householdSteward")) gain *= 1.2;
+    if ((c.order || 0) >= 70 && hasSkill(g, "shigaMarketRoute")) gain *= 1.2;
+    if ((c.order || 0) <= 60 && hasSkill(g, "nawaMuneMarket")) gain *= 1.12;
     if (c.commerce + gain > cap) gain = cap - c.commerce;
     if (gain < 0.1) gain = Math.min(0.1, cap - c.commerce);
     gain = Math.round(gain * 10) / 10;
@@ -2309,16 +2483,17 @@ function syncLords() {
           line.label = "移往" + dest.name;
         } else {
           const before = g.grievance || 0;
-          const after = Math.max(0, before - (fief ? 3 : 2));
+          const plan = rewardPlan(gen(h.daimyoId), g, fief ? "fief" : "gold", params.amount);
+          const after = Math.max(0, before - plan.griefSub);
           const projected = Object.assign({}, g, {
-            rewards: g.rewards + (fief ? 100 : params.amount),
+            rewards: g.rewards + plan.rewards,
             grievance: after,
             fief: fief ? g.fief + 300 : g.fief
           });
           const oldL = loyaltyOf(g), newL = loyaltyOf(projected);
           line.gain = newL - oldL;
           line.cost = gold ? params.amount : 0;
-          line.label = "忠 " + oldL + "→" + newL + "（不滿 " + (after - before) + "）";
+          line.label = "忠 " + oldL + "→" + newL + "（不滿 " + fmt1(after - before) + "）";
         }
       }
       out.lines.push(line);
@@ -2444,14 +2619,13 @@ function syncLords() {
       return { ok: true, id: g.id, gain: prev.gain, cost: cost, rice: 0, label: "商業 +" + prev.gain.toFixed(1) };
     }
     if (type === "fortify") {
-      const cost = 32;
+      const cost = fortifyCost(g);
       if (sim.defense >= 100) return { ok: false, id: g.id, error: "城防已滿", gain: 0, cost: 0, rice: 0 };
       if (goldLeft < cost) return { ok: false, id: g.id, error: "金錢不足", gain: 0, cost: cost, rice: 0 };
-      let gain = 1 + Math.floor(g.lea / 45);
-      if (hasSkill(g, "shujo")) gain += 1;
+      let gain = fortifyGain(sim, g);
       const next = Math.min(100, sim.defense + gain);
-      gain = next - sim.defense;
-      if (gain < 1) return { ok: false, id: g.id, error: "城防已滿", gain: 0, cost: 0, rice: 0 };
+      gain = fmt1(next - sim.defense);
+      if (gain < 0.1) return { ok: false, id: g.id, error: "城防已滿", gain: 0, cost: 0, rice: 0 };
       sim.defense = next;
       return { ok: true, id: g.id, gain: gain, cost: cost, rice: 0, label: "城防 +" + gain };
     }
@@ -2460,14 +2634,14 @@ function syncLords() {
       if (bag.troops >= cap) return { ok: false, id: g.id, error: "知行已養滿", gain: 0, cost: 0, rice: 0 };
       const add = Math.min(cap - bag.troops, iround(8 + g.lea / 12));
       const rice = add * 2;
-      const cost = 14;
+      const cost = recruitCost(g);
       if (riceLeft < rice || goldLeft < cost) return { ok: false, id: g.id, error: "兵糧或金錢不足", gain: 0, cost: cost, rice: rice };
       bag.troops += add;
       sim.order = Math.max(5, sim.order - 4);
       return { ok: true, id: g.id, gain: add, cost: cost, rice: rice, label: "+" + add + " 人" };
     }
     if (type === "train") {
-      const cost = 12;
+      const cost = trainCost(g);
       if (goldLeft < cost) return { ok: false, id: g.id, error: "金錢不足", gain: 0, cost: cost, rice: 0 };
       const next = Math.min(100, bag.drill + 6 + Math.floor(g.lea / 18));
       const gain = next - bag.drill;
@@ -2475,7 +2649,7 @@ function syncLords() {
       bag.drill = next;
       return { ok: true, id: g.id, gain: gain, cost: cost, rice: 0, label: "練 +" + gain };
     }
-    const gain0 = 3 + Math.floor(g.pol / 28) + (hasSkill(g, "naisei") ? 2 : 0);
+    const gain0 = restGain(sim, g);
     const nextOrder = Math.min(100, sim.order + gain0);
     const gain = nextOrder - sim.order;
     if (gain < 1) return { ok: false, id: g.id, error: "民心已滿", gain: 0, cost: 0, rice: 0 };
@@ -2509,11 +2683,11 @@ function syncLords() {
     return { ok: true, message: msg };
   }
   function cmdFortify(c, h, g) {
-    if (h.gold < 32) return { ok: false, error: "金錢不足（需 32 貫）" };
-    let gain = 1 + Math.floor(g.lea / 45);
-    if (hasSkill(g, "shujo")) gain += 1;
-    h.gold -= 32;
-    c.defense = clamp(c.defense + gain, 1, 100);
+    const cost = fortifyCost(g);
+    if (h.gold < cost) return { ok: false, error: "金錢不足（需 " + cost + " 貫）" };
+    const gain = fortifyGain(c, g);
+    h.gold -= cost;
+    applyDefense(c, gain);
     g.merit += 1;
     const msg = g.name + "築" + c.name + "，城防 +" + gain + "。";
     pushLog(msg);
@@ -2524,9 +2698,10 @@ function syncLords() {
     if (g.troops >= cap) return { ok: false, error: g.name + "的知行已養滿兵" };
     const add = Math.min(cap - g.troops, iround(8 + g.lea / 12));
     const riceCost = add * 2;
-    if (h.rice < riceCost || h.gold < 14) return { ok: false, error: "兵糧或金錢不足" };
+    const goldCost = recruitCost(g);
+    if (h.rice < riceCost || h.gold < goldCost) return { ok: false, error: "兵糧或金錢不足" };
     h.rice -= riceCost;
-    h.gold -= 14;
+    h.gold -= goldCost;
     g.troops += add;
     g.drill = Math.max(0, (g.drill || 0) - 6);
     c.order = Math.max(5, c.order - 4);
@@ -2535,8 +2710,9 @@ function syncLords() {
     return { ok: true, message: msg };
   }
   function cmdTrain(c, h, g) {
-    if (h.gold < 12) return { ok: false, error: "金錢不足（需 12 貫）" };
-    h.gold -= 12;
+    const cost = trainCost(g);
+    if (h.gold < cost) return { ok: false, error: "金錢不足（需 " + cost + " 貫）" };
+    h.gold -= cost;
     g.drill = clamp((g.drill || 0) + 6 + Math.floor(g.lea / 18), 0, 100);
     g.trained = true;
     const msg = g.name + "訓練，練度 " + g.drill + "。";
@@ -2544,8 +2720,7 @@ function syncLords() {
     return { ok: true, message: msg };
   }
   function cmdRest(c, g) {
-    let gain = 3 + Math.floor(g.pol / 28);
-    if (hasSkill(g, "naisei")) gain += 2;
+    const gain = restGain(c, g);
     c.order = clamp(c.order + gain, 0, 100);
     const msg = g.name + "在" + c.name + "休養，民心 +" + gain + "。";
     pushLog(msg);
@@ -2558,18 +2733,20 @@ function syncLords() {
     if (g.id === h.daimyoId) return { ok: false, error: "無須封賞家督" };
     if (params.kind === "fief") {
       if (fiefUsed(h.id) + 300 > fiefPool(h.id) + 30) return { ok: false, error: "可分配的知行不足" };
+      const plan = rewardPlan(actor, g, "fief", 0);
       g.fief += 300;
-      g.rewards += 100;
-      g.grievance = Math.max(0, (g.grievance || 0) - 3);
+      g.rewards += plan.rewards;
+      g.grievance = Math.max(0, (g.grievance || 0) - plan.griefSub);
       const msg = actor.name + "加增" + g.name + "知行 300 石。";
       pushLog(msg);
       return { ok: true, message: msg };
     }
     const amount = [80, 160, 240].indexOf(params.amount) >= 0 ? params.amount : 80;
     if (h.gold < amount) return { ok: false, error: "金錢不足" };
+    const plan = rewardPlan(actor, g, "gold", amount);
     h.gold -= amount;
-    g.rewards += amount;
-    g.grievance = Math.max(0, (g.grievance || 0) - 2);
+    g.rewards += plan.rewards;
+    g.grievance = Math.max(0, (g.grievance || 0) - plan.griefSub);
     const msg = actor.name + "賞" + g.name + " " + amount + " 貫。";
     pushLog(msg);
     return { ok: true, message: msg };
@@ -2602,7 +2779,7 @@ function syncLords() {
       defectTo(target, h.id, false);
       return { ok: true, message: target.name + "率兵來投。" };
     }
-    target.grievance = Math.min(30, (target.grievance || 0) + 2);
+    addGrief(target, 2);
     changeRel(h.id, target.houseId, -6);
     const msg = actor.name + "調略失敗。";
     pushLog(msg);
@@ -2615,6 +2792,9 @@ function syncLords() {
     const L = loyaltyOf(target);
     let p = 0.06 + (actor.int - 50) / 220 + (50 - L) / 120 + (target.amb - 40) / 300;
     if (hasSkill(actor, "chouryaku")) p += 0.12;
+    if (hasSkill(actor, "enjojiInk") && L >= 60) p += 0.1;
+    if (hasSkill(actor, "kodamaLowLoyaltyPlot") && L <= 40) p += 0.16;
+    if (hasSkill(target, "kamachiAkiRefuse") && L >= 65) p -= 0.1;
     if (compatibility(actor, target) > 70) p += 0.08;
     if (hasSkill(target, "kankotetsu") && actor.toyotomiType) p -= 0.25;
     return clamp(p, 0.04, 0.7);
@@ -2890,6 +3070,9 @@ function syncLords() {
       return;
     }
     battle.units.forEach((u) => {
+      u.rf = {};
+    });
+    battle.units.forEach((u) => {
       if (u.routed || u.troops <= 0 || u.col < 0) return;
       const near = adjacentEnemies(battle, u);
       if (!near.length) u.morale = clamp(u.morale + 2, 0, 100);
@@ -2914,6 +3097,13 @@ function syncLords() {
     const g = gen(u.generalId);
     let s = (g ? g.lea : 50) + Math.random() * 6;
     if (g && hasSkill(g, "yashuu") && battle.round === 1) s += 28;
+    if (g) {
+      if (battle.round === 1 && hasSkill(g, "imadaVanguard")) s += 18;
+      if (battle.round === 1 && hasSkill(g, "tanesadaFirstMarch")) s += 32;
+      if (hasSkill(g, "kabayamaCoast") && riverBeside(battle, u)) s += 12;
+      if (hasSkill(g, "akizukiHaruRide") && tileType(battle, u) === "P" && u.morale >= 70) s += 12;
+      if (hasSkill(g, "kobayakawaHideChart") && (tileType(battle, u) === "B" || tileType(battle, u) === "R")) s += 15;
+    }
     return s;
   }
   function advance(battle) {
@@ -3002,6 +3192,36 @@ function syncLords() {
   function adjacentEnemies(battle, u) {
     return battle.units.filter((o) => o.side !== u.side && !o.routed && o.troops > 0 && orthogonal(o, u));
   }
+  /* ---- v13 戰場專屬特技共用小工具 ---- */
+  function sk(u, id) {
+    const g = gen(u.generalId);
+    return !!(g && hasSkill(g, id));
+  }
+  function uflag(u) {
+    return u.skillUsed || (u.skillUsed = {});
+  }
+  function rflag(u) {
+    return u.rf || (u.rf = {});
+  }
+  function tileType(battle, u) {
+    const t = tileAt(battle, u.col, u.row);
+    return t ? t.t : "P";
+  }
+  function riverBeside(battle, u) {
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].some((d) => {
+      const t = tileAt(battle, u.col + d[0], u.row + d[1]);
+      return t && t.t === "R";
+    });
+  }
+  function hasActed(battle, u) {
+    const i = battle.queue.indexOf(u.uid);
+    return i >= 0 && i < battle.qIndex;
+  }
+  function raiseMorale(u, n) {
+    const before = u.morale;
+    u.morale = clamp(u.morale + n, 0, 100);
+    return u.morale - before;
+  }
   function terrainDef(t) {
     if (t === "F") return 1.16;
     if (t === "H") return 1.26;
@@ -3070,6 +3290,100 @@ function syncLords() {
     const alliesOnDef = adjacentAllies(battle, def).length + (orthogonal(atk, def) ? 1 : 0);
     if (alliesOnDef >= 2) atkMod *= FA.flank || 1.14;
     if (G && hasSkill(G, "teppeki")) defMod *= 1.22;
+
+    /* ---- v13 專屬特技：新增的攻擊修正合併後最多 ×1.35；最終增傷最多 ×1.20；最終減傷最多 -30% ---- */
+    const plain = !opts.charge && !opts.ambush;
+    const struck = !opts.ambush;
+    const aT = A ? tileType(battle, atk) : "P";
+    const dT = tile ? tile.t : "P";
+    const af = uflag(atk);
+    const df = uflag(def);
+    let bonus = 1;
+    let dmgUp = 1;
+    let dmgDown = 1;
+    let moraleDown = 1;
+    let extraMor = 0;
+    const used = {};
+    if (A) {
+      if (struck) {
+        if (hasSkill(A, "hizenBear") && atk.troops > def.troops) {
+          bonus *= 1.15;
+          extraMor += 4;
+        }
+        if (hasSkill(A, "threeArrows") && adjacentAllies(battle, atk).length >= 2) bonus *= 1.15;
+        if (hasSkill(A, "saninVanguard") && counter > 1) bonus *= 1.2;
+        if (hasSkill(A, "setouchiTactician") && nearWater(battle, atk)) bonus *= 1.12;
+        if (hasSkill(A, "eriguchiCrushGuard") && def.formation === "hoen") bonus *= 1.2;
+        if (hasSkill(A, "raikiri") && opts.charge && atk.morale >= 70) {
+          bonus *= 1.15;
+          used.raikiri = !af.raikiri;
+        }
+        if (hasSkill(A, "osumiLion") && opts.charge && ((opts.startType || aT) === "H" || (opts.startType || aT) === "F")) dmgUp *= 1.2;
+      }
+      if (plain) {
+        if (hasSkill(A, "imadaVanguard") && battle.round === 1 && !hasActed(battle, def)) bonus *= 1.18;
+        if (hasSkill(A, "kikkawaMotoPractice") && !af.moto && atk.formation === def.formation) {
+          bonus *= 1.15;
+          used.moto = true;
+        }
+        if (hasSkill(A, "shizunawaPursuit") && !af.shizu && def.morale <= 35) {
+          bonus *= 1.25;
+          used.shizu = true;
+        }
+        if (hasSkill(A, "hongoFlank") && alliesOnDef >= 2) bonus *= 1.1;
+        if (hasSkill(A, "sugiRenSlope") && aT === "H" && dT === "P") bonus *= 1.1;
+        if (hasSkill(A, "iichiFront") && atk.formation === "hosen" && counter < 1) bonus *= 1.12;
+        if (hasSkill(A, "hyugaAkaneReturn") && af.hurt && !af.hyuga) {
+          bonus *= 1.15;
+          used.hyuga = true;
+        }
+        if (hasSkill(A, "amakusaChiTide") && rflag(atk).landed && !af.amaTide) {
+          bonus *= 1.15;
+          used.amaTide = true;
+        }
+        if (hasSkill(A, "niinoMusashi") && def.morale >= 70) used.niino = true;
+      }
+      if (opts.ambush) {
+        if (hasSkill(A, "imayamaRaid") && battle.round === 1 && !af.imayama) {
+          bonus *= 1.25;
+          used.imayama = true;
+        }
+        if (hasSkill(A, "kimotsukiTomiNight") && battle.round >= 2 && !af.tomi) {
+          bonus *= 1.15;
+          used.tomi = true;
+        }
+      } else if (plain || opts.charge) {
+        /* 鍋島、肝付兼利沒有伏兵來源：首擊若打在「尚未行動的敵軍」身上，視為奇襲 */
+        if (hasSkill(A, "imayamaRaid") && battle.round === 1 && !af.imayama && !hasActed(battle, def)) {
+          bonus *= 1.25;
+          used.imayama = true;
+        }
+        if (hasSkill(A, "kimotsukiTomiNight") && battle.round >= 2 && !af.tomi && !hasActed(battle, def)) {
+          bonus *= 1.15;
+          used.tomi = true;
+        }
+      }
+    }
+    if (G) {
+      if (struck) {
+        if (hasSkill(G, "ijuuinGate") && dT === "B") dmgDown *= 0.75;
+        if (hasSkill(G, "setouchiTactician") && nearWater(battle, def)) dmgDown *= 0.88;
+        if (hasSkill(G, "threeArrows") && adjacentAllies(battle, def).length >= 2) moraleDown *= 0.8;
+        if (hasSkill(G, "nawaakiHoldLine") && def.side === "def" && def.formation === "hoen") moraleDown *= 0.75;
+      }
+      if (hasSkill(G, "koshosan") && (dT === "H" || dT === "F")) dmgDown *= 0.82;
+      if (hasSkill(G, "ladyCastellan") && def.side === "def") dmgDown *= 0.85;
+      if (plain && hasSkill(G, "takitaIronStep") && def.formation === "gyorin") dmgDown *= 0.9;
+      if (plain && hasSkill(G, "indoGate") && dT === "B") dmgDown *= 0.88;
+      if (opts.ambush && hasSkill(G, "narimatsuWatch") && battle.round === 1) dmgDown *= 0.85;
+      if (hasSkill(G, "loyalPledge") && def.morale <= 40) moraleDown *= 0.75;
+    }
+    if (bonus > 1.35) bonus = 1.35;
+    if (dmgUp > 1.2) dmgUp = 1.2;
+    if (dmgDown < 0.7) dmgDown = 0.7;
+    if (moraleDown < 0.6) moraleDown = 0.6;
+    atkMod *= bonus;
+
     const mA = Math.max(28, atk.morale) / 80;
     const mD = Math.max(28, def.morale) / 86;
     const atkStr =
@@ -3087,6 +3401,9 @@ function syncLords() {
     dmgA *= between(0.9, 1.12);
     dmgD = clamp(iround(dmgD), 3, iround(def.troops * 0.28) + 10);
     dmgA = clamp(iround(dmgA), 1, iround(atk.troops * 0.22) + 8);
+    if (dmgUp !== 1) dmgD = Math.max(1, iround(dmgD * dmgUp));
+    if (dmgDown !== 1) dmgD = Math.max(1, iround(dmgD * dmgDown));
+    const moraleBeforeD = def.morale;
     def.troops -= dmgD;
     atk.troops -= dmgA;
     let morD = 11;
@@ -3099,21 +3416,80 @@ function syncLords() {
     let morA = 5 + (dmgA / Math.max(28, atk.troops + dmgA)) * 16;
     if (A && hasSkill(A, "oniShimazu") && atk.troops < def.troops) morA *= 0.55;
     if (G && hasSkill(G, "teppeki")) morD *= 0.75;
+    morD *= moraleDown;
+    if (A && dmgD > 0) {
+      /* 命中後的額外士氣打擊 */
+      if (extraMor > 0) morD += extraMor;
+      if (used.niino) morD += 5;
+      if (hasSkill(A, "onoFlankAdvance") && struck && alliesOnDef >= 2) morD += 5;
+      if (used.raikiri) morD += 10;
+      if (used.imayama) morD += 10;
+    }
+    if (A && hasSkill(A, "loyalPledge") && atk.morale <= 40) morA *= 0.75;
     def.morale -= morD;
     atk.morale -= morA;
+    /* 命中後的旗標與回復 */
+    if (A && dmgD > 0) {
+      Object.keys(used).forEach((k) => {
+        if (used[k] && k !== "niino") af[k] = true;
+      });
+      if (hasSkill(A, "itoSukeFollow") && plain && !af.sukeFollow && adjacentAllies(battle, atk).length >= 1) {
+        af.sukeFollow = true;
+        raiseMorale(atk, 8);
+      }
+      if (hasSkill(A, "nawatadaSortie") && struck && atk.side === "def" && !af.sortie) {
+        if (raiseMorale(atk, 12) > 0) af.sortie = true;
+      }
+    }
+    if (G && dmgD > 0 && struck && hasSkill(G, "hyugaAkaneReturn")) df.hurt = true;
+    /* 名和祐明「整陣鼓」：潰走判定前補回士氣 */
+    [def, atk].forEach((u) => {
+      if (u.morale <= 0 && u.troops > 0 && sk(u, "nawaSukeDrum") && !uflag(u).drum) {
+        uflag(u).drum = true;
+        u.morale = 8;
+        blog(battle, gen(u.generalId).name + "擊鼓整陣，軍心未散。");
+      }
+    });
+    /* 薦野增時「不亂軍旗」：鄰接友軍士氣由>30被打到1–30 */
+    if (!def.routed && def.troops > 0 && moraleBeforeD > 30 && def.morale > 0 && def.morale <= 30) {
+      const banner = battle.units.find(
+        (u) => u.uid !== def.uid && u.side === def.side && !u.routed && u.troops > 0 && orthogonal(u, def) && sk(u, "sennoRallyBanner") && !uflag(u).banner
+      );
+      if (banner && raiseMorale(def, 12) > 0) {
+        uflag(banner).banner = true;
+        blog(battle, gen(banner.generalId).name + "的軍旗不倒，" + (G ? G.name : "友軍") + "穩住陣腳。");
+      }
+    }
     const an = A ? A.name : "攻方";
     const dn = G ? G.name : "守方";
     blog(battle, an + "擊" + dn + "，損兵 " + dmgD + "／" + dmgA + "。");
     checkUnit(battle, def);
     checkUnit(battle, atk);
   }
-
   function applyBattleAction(battle, unit, action) {
     if (!action || !action.type) return { ok: false, error: "沒有命令" };
     if (unit.routed || unit.troops <= 0) return { ok: false, error: "部隊已潰" };
     if (action.type === "wait") {
       unit.morale = clamp(unit.morale + 6, 0, 100);
       blog(battle, gen(unit.generalId).name + "整頓隊列。");
+      const wf = uflag(unit);
+      if (sk(unit, "yoshimasuStillGuard") && unit.formation === "hoen" && (wf.stillN || 0) < 2 && !rflag(unit).still) {
+        if (raiseMorale(unit, 8) > 0) {
+          wf.stillN = (wf.stillN || 0) + 1;
+          rflag(unit).still = true;
+          blog(battle, gen(unit.generalId).name + "靜守方圓，軍心更穩。");
+        }
+      }
+      if (sk(unit, "yufuStill") && !wf.yufu) {
+        const weak = adjacentAllies(battle, unit)
+          .filter((a) => a.morale <= 35 && a.morale < 100)
+          .sort((a, b) => a.morale - b.morale)[0];
+        if (weak) {
+          raiseMorale(weak, 8);
+          wf.yufu = true;
+          blog(battle, gen(unit.generalId).name + "沉聲穩住" + gen(weak.generalId).name + "的軍心。");
+        }
+      }
       return { ok: true };
     }
     if (action.type === "move") return doMove(battle, unit, action.col, action.row);
@@ -3139,15 +3515,39 @@ function syncLords() {
     if (!t) return 99;
     if (t.t === "R") {
       const g = gen(unit.generalId);
-      if (g && hasSkill(g, "suigun")) return 2;
+      if (g && (hasSkill(g, "suigun") || hasSkill(g, "nejimeFordRoute"))) return 2;
       return 99;
     }
     if (t.t === "F" || t.t === "H" || t.t === "B") return 2;
     return 1;
   }
+  function moveBudget(battle, unit) {
+    const g = gen(unit.generalId);
+    let budget = g && hasSkill(g, "kishuu") ? 3 : 2;
+    if (g && battle.round === 1 && hasSkill(g, "tanesadaFirstMarch")) budget = Math.max(budget, 3);
+    if (g && hasSkill(g, "fukamiMountainMarch")) {
+      const tt = tileType(battle, unit);
+      if (tt === "H" || tt === "F") budget = Math.min(3, budget + 1);
+    }
+    return budget;
+  }
+  /* 「首步少耗1」類特技：以「目的地可多走1點預算」近似，只在真的用到時才消耗次數 */
+  function stepDiscount(battle, unit, destType) {
+    const g = gen(unit.generalId);
+    if (!g) return null;
+    const from = tileType(battle, unit);
+    const f = uflag(unit);
+    const r = rflag(unit);
+    if (hasSkill(g, "tachibanaKaneShadow") && battle.round === 1 && !f.kage && destType === "F") return "kage";
+    if (hasSkill(g, "kamachiShigeBridge") && !r.bridge && destType === "B") return "bridge";
+    if (hasSkill(g, "sagaraNagaPass") && !r.pass && from === "H" && destType === "P") return "pass";
+    if (hasSkill(g, "nawaYukiRush") && battle.round === 1 && !f.rush && from === "P" && destType === "P") return "rush";
+    return null;
+  }
   function reachable(battle, unit) {
     const g = gen(unit.generalId);
-    const budget = g && hasSkill(g, "kishuu") ? 3 : 2;
+    const baseBudget = moveBudget(battle, unit);
+    const budget = baseBudget + 1;
     const best = new Map();
     const q = [{ col: unit.col, row: unit.row, cost: 0 }];
     best.set(unit.col + "," + unit.row, 0);
@@ -3180,6 +3580,13 @@ function syncLords() {
       const col = Number(parts[0]);
       const row = Number(parts[1]);
       if (col === unit.col && row === unit.row) return;
+      if (cost > baseBudget) {
+        const t = tileAt(battle, col, row);
+        const disc = stepDiscount(battle, unit, t ? t.t : "P");
+        if (!disc) return;
+        cells.push({ col, row, cost, disc });
+        return;
+      }
       cells.push({ col, row, cost });
     });
     return cells;
@@ -3190,7 +3597,8 @@ function syncLords() {
     const trap = battle.traps.find((t) => t.armed && t.col === col && t.row === row && t.side !== unit.side);
     if (!trap) return;
     trap.armed = false;
-    unit.troops = Math.max(0, iround(unit.troops * 0.88));
+    const trapLoss = sk(unit, "narimatsuWatch") && battle.round === 1 ? 0.12 * 0.85 : 0.12;
+    unit.troops = Math.max(0, iround(unit.troops * (1 - trapLoss)));
     unit.morale -= 22;
     blog(battle, gen(unit.generalId).name + "踏入伏中！");
     checkUnit(battle, unit);
@@ -3201,14 +3609,31 @@ function syncLords() {
   }
   function doMove(battle, unit, col, row) {
     const cells = reachable(battle, unit);
-    if (!cells.some((c) => c.col === col && c.row === row)) return { ok: false, error: "走不到那裡" };
+    const cell = cells.find((c) => c.col === col && c.row === row);
+    if (!cell) return { ok: false, error: "走不到那裡" };
+    const fromType = tileType(battle, unit);
+    if (cell.disc) {
+      if (cell.disc === "bridge" || cell.disc === "pass") rflag(unit)[cell.disc] = true;
+      else uflag(unit)[cell.disc] = true;
+    }
     enterTile(battle, unit, col, row);
     blog(battle, gen(unit.generalId).name + "移動。");
+    if (!unit.routed) {
+      const toType = tileType(battle, unit);
+      if (fromType === "R" && toType !== "R") rflag(unit).landed = true;
+      if (toType === "R" && sk(unit, "nejimeFordRoute") && !uflag(unit).ford) {
+        if (raiseMorale(unit, 10) > 0) {
+          uflag(unit).ford = true;
+          blog(battle, gen(unit.generalId).name + "涉水而不亂，士氣上揚。");
+        }
+      }
+    }
     return { ok: true };
   }
   function doCharge(battle, unit, target) {
+    const startType = tileType(battle, unit);
     if (orthogonal(unit, target)) {
-      melee(battle, unit, target, { charge: true });
+      melee(battle, unit, target, { charge: true, startType: startType });
       return { ok: true };
     }
     if (unit.col !== target.col && unit.row !== target.row) return { ok: false, error: "突擊須在同一直線" };
@@ -3230,7 +3655,7 @@ function syncLords() {
     if (!path.length) return { ok: false, error: "無法突擊" };
     const dest = path[path.length - 1];
     enterTile(battle, unit, dest.col, dest.row);
-    if (!unit.routed && !target.routed && orthogonal(unit, target)) melee(battle, unit, target, { charge: true });
+    if (!unit.routed && !target.routed && orthogonal(unit, target)) melee(battle, unit, target, { charge: true, startType: startType });
     return { ok: true };
   }
   function doScheme(battle, unit, action) {
@@ -3249,10 +3674,25 @@ function syncLords() {
       let chance = A.int / 165 + (tile && tile.t === "F" ? 0.22 : 0) + (hasSkill(A, "kashu") ? 0.16 : 0) - (G ? G.lea / 420 : 0);
       chance = clamp(chance, 0.08, 0.85);
       if (rand() < chance) {
-        const loss = Math.max(4, iround(target.troops * (hasSkill(A, "kashu") ? 0.12 : 0.08)));
+        let loss = Math.max(4, iround(target.troops * (hasSkill(A, "kashu") ? 0.12 : 0.08)));
+        const uf = uflag(unit);
+        const kuni = hasSkill(A, "kunikuzushi") && !uf.kuni;
+        if (kuni) loss = iround(loss * 1.25);
+        if (G && (tile && (tile.t === "F" || tile.t === "H")) && hasSkill(G, "kumaRanHerb")) loss = iround(loss * 0.88);
+        const moraleBefore = target.morale;
         target.troops -= loss;
         target.morale -= hasSkill(A, "kashu") ? 20 : 15;
         if (tile && tile.t === "F") target.morale -= 4;
+        if (kuni) {
+          uf.kuni = true;
+          target.morale -= 12;
+          blog(battle, A.name + "的國崩轟鳴，敵陣膽寒。");
+        }
+        if (hasSkill(A, "kirishimaSmoke") && !uf.smoke && target.morale < moraleBefore) {
+          uf.smoke = true;
+          target.morale -= 8;
+          blog(battle, A.name + "借煙勢擾亂軍心。");
+        }
         blog(battle, A.name + "火計得手，" + (G ? G.name : "敵") + "大亂。");
         checkUnit(battle, target);
       } else {
@@ -3267,6 +3707,14 @@ function syncLords() {
         return { ok: true };
       }
       let chance = A.int / 155 + (hasSkill(A, "chouryaku") ? 0.14 : 0) - (G ? G.lea / 380 + G.right / 500 : 0);
+      const aType = tileType(battle, unit);
+      if (hasSkill(A, "arimaHaruFalseOrder") && (aType === "R" || aType === "B" || riverBeside(battle, unit))) chance += 0.16;
+      if (hasSkill(A, "itoYoshiTrail") && aType === "H") chance += 0.1;
+      if (hasSkill(A, "genkaiMioNight") && battle.round === 1 && (aType === "B" || aType === "R" || riverBeside(battle, unit))) chance += 0.12;
+      if (G) {
+        const gType = tileType(battle, target);
+        if (hasSkill(G, "tasakiFlood") && (gType === "B" || riverBeside(battle, target))) chance -= 0.1;
+      }
       chance = clamp(chance, 0.08, 0.8);
       if (rand() < chance) {
         target.morale -= 16;
@@ -3295,6 +3743,16 @@ function syncLords() {
         a.morale = clamp(a.morale + 16, 0, 100);
       });
       blog(battle, g.name + "激勵全軍。");
+      if (hasSkill(g, "sagaraYoriVoice") && !unit.skillUsed.yoriVoice) {
+        const low = adjacentAllies(battle, unit)
+          .filter((a) => a.morale < 100)
+          .sort((a, b) => a.morale - b.morale)[0];
+        if (low) {
+          unit.skillUsed.yoriVoice = true;
+          raiseMorale(low, 8);
+          blog(battle, g.name + "童聲一喝，" + gen(low.generalId).name + "重新整隊。");
+        }
+      }
       return { ok: true };
     }
     if (hasSkill(g, "tsurinobuse") && !unit.skillUsed.tsuri) {
@@ -3414,7 +3872,7 @@ function syncLords() {
       g.troops = Math.max(0, u.troops);
       g.drill = Math.max(0, (g.drill || 0) - (u.routed ? 8 : 2));
       g.merit += u.routed ? 2 : battle.winner === u.side ? 8 : 3;
-      if (battle.winner !== "draw" && battle.winner !== u.side && g.amb > 55) g.grievance = Math.min(30, (g.grievance || 0) + 1);
+      if (battle.winner !== "draw" && battle.winner !== u.side && g.amb > 55) addGrief(g, 1);
     });
     const atkWin = battle.winner === "atk";
     const defWin = battle.winner === "def";
@@ -3772,12 +4230,27 @@ function syncLords() {
       const lossDef = iround(atkN * 0.035 * (atkQ / 75) + 10);
       hurtPool(siege.atk, lossAtk);
       hurtPool(siege.def, lossDef);
-      siege.defense -= iround(4 + atkQ / 28);
+      let wallHit = 4 + atkQ / 28;
+      const poolHas = (pool, id) => Object.keys(pool).some((gid) => pool[gid] > 0 && gen(gid) && hasSkill(gen(gid), id));
+      if (poolHas(siege.atk, "obiRestoration")) {
+        wallHit *= 1.15;
+        siege.obiBreak = true;
+      }
+      siege.flags = siege.flags || {};
+      if (!siege.flags.tsuHire && poolHas(siege.def, "osumiTsuHire")) {
+        siege.flags.tsuHire = true;
+        wallHit *= 0.85;
+      }
+      siege.defense -= iround(wallHit);
       siege.weeks += 1;
       siege.log.push("強攻。攻方損 " + lossAtk + "，守方損 " + lossDef + "。城防 " + Math.max(0, siege.defense) + "。");
     } else if (type === "starve") {
       const defN = sumPool(siege.def);
-      siege.rice -= iround(defN * 1.15 + 160);
+      let eat = defN * 1.15 + 160;
+      const defHas = (id) => Object.keys(siege.def).some((gid) => siege.def[gid] > 0 && gen(gid) && hasSkill(gen(gid), id));
+      if (defHas("nobukaneSiegeStores")) eat *= 0.8;
+      if (defHas("usukiAStores")) eat *= 0.9;
+      siege.rice -= iround(eat);
       siege.weeks += 1;
       if (siege.rice <= 0) {
         siege.rice = 0;
@@ -3945,8 +4418,9 @@ function syncLords() {
     if (!actor) return { ok: false, error: "請先指定使者" };
     const intel = actor.int || 40;
     if (action === "gift") {
-      if (h.gold < 120) return { ok: false, error: "金錢不足（需 120 貫）" };
-      h.gold -= 120;
+      const gc = giftCost(actor);
+      if (h.gold < gc) return { ok: false, error: "金錢不足（需 " + gc + " 貫）" };
+      h.gold -= gc;
       const bonus = 8 + Math.floor(intel / 18);
       changeRel(self, targetId, bonus);
       pushLog(actor.name + "贈金予" + target.name + "。");
@@ -4118,10 +4592,12 @@ function syncLords() {
         const pol = lord ? lord.pol : 42;
         let gold = c.commerce * 4 * (0.78 + pol / 220);
         if (lord && hasSkill(lord, "nanban")) gold *= 1.22;
+        gold *= castleGoldMult(c);
         goldIn += gold;
         if (season === 2) {
           let harvest = c.kokudaka * (0.58 + c.order / 190);
           if (lord && hasSkill(lord, "naisei")) harvest *= 1.08;
+          if (castleHas(c, "kamachiKaneGranary")) harvest *= 1.08;
           riceIn += harvest;
         }
         c.order = clamp(c.order + 4, 0, 100);
@@ -4155,7 +4631,7 @@ function syncLords() {
         h.rice = 0;
         gensOfHouse(h.id).forEach((g) => {
           g.troops = iround(g.troops * 0.9);
-          g.grievance = Math.min(30, (g.grievance || 0) + 1);
+          addGrief(g, 1, true);
         });
         castlesOf(h.id).forEach((c) => {
           c.order = Math.max(6, c.order - 6);
@@ -4165,7 +4641,7 @@ function syncLords() {
       if (h.gold < 0) {
         h.gold = 0;
         gensOfHouse(h.id).forEach((g) => {
-          if (g.id !== h.daimyoId) g.grievance = Math.min(30, (g.grievance || 0) + 1);
+          if (g.id !== h.daimyoId) addGrief(g, 1, true);
         });
       }
       gensOfHouse(h.id).forEach((g) => {
@@ -4250,7 +4726,7 @@ function syncLords() {
       const expected = 80 + (g.merit || 0) * 6;
       const ratio = (g.rewards || 0) / expected;
       const slow = gen(h.daimyoId) && hasSkill(gen(h.daimyoId), "meibun");
-      if (ratio < 0.45 && g.amb > 55) g.grievance = Math.min(30, (g.grievance || 0) + (slow ? 1 : 2));
+      if (ratio < 0.45 && g.amb > 55) addGrief(g, slow ? 1 : 2, true);
       else if (ratio > 1.05) g.grievance = Math.max(0, (g.grievance || 0) - 3);
       else g.grievance = Math.max(0, (g.grievance || 0) - 1);
     });
@@ -4259,8 +4735,8 @@ function syncLords() {
       for (let i = 0; i < gens.length; i++) {
         for (let j = i + 1; j < gens.length; j++) {
           if (compatibility(gens[i], gens[j]) < 28 && rand() < 0.35) {
-            gens[i].grievance = Math.min(30, (gens[i].grievance || 0) + 1);
-            gens[j].grievance = Math.min(30, (gens[j].grievance || 0) + 1);
+            addGrief(gens[i], 1);
+            addGrief(gens[j], 1);
             pushLog(gens[i].name + "與" + gens[j].name + "在" + c.name + "爭執。");
             return;
           }
@@ -4386,7 +4862,7 @@ function syncLords() {
     const prey = enemies[0];
     const lord = lordOf(c);
     const bold = mode === "delegate" && lord && (lord.amb >= 74 || hasSkill(lord, "dokudan"));
-    const need = bold ? 1.05 : 1.28;
+    const need = bold ? 1.05 : mode === "delegate" && lord && hasSkill(lord, "nawaHideGate") ? 1.16 : 1.28;
     if (!(myPower > prey.power * need && myPower > 140)) return null;
     if (!bold && rand() > 0.62) return null;
     const sorted = fighters.slice().sort((a, b) => unitPower(b) - unitPower(a));
@@ -4499,7 +4975,7 @@ function syncLords() {
     if (threat && threat.power > myPower * 1.28 && c.defense < 80) return { type: "fortify" };
     const lord = lordOf(c);
     const bold = mode === "delegate" && lord && (lord.amb >= 74 || hasSkill(lord, "dokudan"));
-    const need = bold ? 1.02 : 1.2;
+    const need = bold ? 1.02 : mode === "delegate" && lord && hasSkill(lord, "nawaHideGate") ? 1.1 : 1.2;
     if (prey && myPower > prey.power * need && myPower > 150) {
       const ids = pickAttackers(c, gens);
       if (ids.length) return { type: "sortie", params: { generalIds: ids, target: prey.id } };
@@ -4546,7 +5022,7 @@ function syncLords() {
     if (lord && !lord.acted && lord.amb >= 70 && rand() < 0.18 && h.gold > 160) {
       lord.rewards += 40;
       gensIn(c.id, h.id).forEach((g) => {
-        if (g.id !== lord.id) g.grievance = Math.min(30, (g.grievance || 0) + 1);
+        if (g.id !== lord.id) addGrief(g, 1);
       });
       pushLog(lord.name + "在委任中私自厚待自己。");
     }
@@ -4827,6 +5303,23 @@ function syncLords() {
       return { i, empty: false, at: slot.at, label: slot.label, houseName: slot.houseName };
     });
   }
+  /* v13：舊存檔載入時，內建武將補上新增的專屬特技（自建武將不動） */
+  function grantNewUniques(st) {
+    if (!st || !st.generals) return 0;
+    let n = 0;
+    D.GENERALS.forEach((base) => {
+      const g = st.generals[base.id];
+      if (!g || g.custom) return;
+      if (!Array.isArray(g.skills)) g.skills = [];
+      (base.skills || []).forEach((id) => {
+        if (D.SKILLS[id] && D.SKILLS[id].unique && g.skills.indexOf(id) < 0) {
+          g.skills.push(id);
+          n += 1;
+        }
+      });
+    });
+    return n;
+  }
   function loadSlot(i) {
     const b = bag();
     const slot = b.slots[i];
@@ -4834,6 +5327,7 @@ function syncLords() {
     if (slot.data.version !== D.VERSION) return { ok: false, error: "紀錄版本不符" };
     state = slot.data;
     stripPortraits(state);
+    grantNewUniques(state);
     ensureCastleCaps(state);
     queueVassalOffers();
     return { ok: true };
@@ -4927,6 +5421,14 @@ function syncLords() {
     eraLabel,
     dateLabel,
     hasSkill,
+    grantNewUniques,
+    /* 測試用：把戰場與內政的內部函式露出來（遊戲本身不使用） */
+    _t: {
+      createBattle, melee, applyBattleAction, initScore, reachable, doMove, doCharge, doScheme, doSkill, startRound, advance,
+      enterTile, tileAt, moveBudget, restGain, fortifyGain, fortifyCost, recruitCost, trainCost, giftCost, rewardPlan,
+      plotChance, castleGoldMult, resolveSiegeAction, runEconomy, runPlots, addGrief, maybeSortie, decideCastle,
+      commercePreview, reclaimPreview, applyDefense, applyDiplo, cmdReward, gen, house, checkUnit, gensIn,
+    },
     humanSideOf: () => {
       const b = battlePending();
       return b ? humanSide(b) : null;
@@ -6141,12 +6643,18 @@ function syncLords() {
     const mine = g.houseId === s.playerHouse && !g.ronin;
     const lord = g.houseId && s.houses[g.houseId] ? s.generals[s.houses[g.houseId].daimyoId] : null;
     const comp = lord ? NB.compatibility(g, lord) : 0;
-    const skills = (g.skills || [])
-      .map((id) => {
-        const sk = D.SKILLS[id];
-        return sk ? '<span class="chip">' + esc(sk.name) + "</span>" : "";
-      })
+    const skillList = (g.skills || []).filter((id) => D.SKILLS[id]);
+    const skills = skillList
+      .map((id) => '<span class="chip' + (D.SKILLS[id].unique ? " uniq" : "") + '" title="' + esc(D.SKILLS[id].desc) + '">' + esc(D.SKILLS[id].name) + "</span>")
       .join("");
+    const noteItems = skillList
+      .map((id) => "<li><b>" + esc(D.SKILLS[id].name) + "</b>　" + esc(D.SKILLS[id].desc) + "</li>")
+      .join("");
+    const skillNotes = noteItems
+      ? skillList.length > 6
+        ? '<details class="skill-notes"><summary>特技說明（' + skillList.length + " 項）</summary><ul>" + noteItems + "</ul></details>"
+        : '<ul class="skill-notes">' + noteItems + "</ul>"
+      : "";
     const bars = [
       ["統率", g.lea],
       ["武勇", g.val],
@@ -6192,6 +6700,7 @@ function syncLords() {
         '<div class="skills">' +
         skills +
         "</div>" +
+        skillNotes +
         extra +
         '<div class="row-actions">' +
         (g.castleId && s.castles[g.castleId] ? '<button class="btn" data-act="goto-castle" data-id="' + g.castleId + '">前往此城</button>' : "") +
@@ -6467,8 +6976,39 @@ function syncLords() {
   function createHTML() {
     const d = ui.draft || defaultDraft();
     ui.draft = d;
-    const skills = Object.values(D.SKILLS)
-      .map((sk) => '<button class="chip' + (d.skills.indexOf(sk.id) >= 0 ? " on" : "") + '" data-act="skill-pick" data-id="' + sk.id + '" aria-pressed="' + (d.skills.indexOf(sk.id) >= 0) + '">' + esc(sk.name) + "</button>")
+    const chipOf = (sk) =>
+      '<button class="chip' + (d.skills.indexOf(sk.id) >= 0 ? " on" : "") + '" data-act="skill-pick" data-id="' + sk.id + '" aria-pressed="' + (d.skills.indexOf(sk.id) >= 0) + '">' + esc(sk.name) + "</button>";
+    const skillGroups = [];
+    const groupMap = {};
+    const addGroup = (key, title, open) => {
+      groupMap[key] = { key: key, title: title, open: open, list: [] };
+      skillGroups.push(groupMap[key]);
+    };
+    addGroup("common", "通用特技", true);
+    addGroup("legacy", "島津四姊妹專屬", false);
+    D.HOUSES.forEach((h) => addGroup("h-" + h.id, h.name + "家武將專屬", false));
+    addGroup("h-ronin", "浪人專屬", false);
+    Object.values(D.SKILLS).forEach((sk) => {
+      let key = "common";
+      if (sk.unique) {
+        const own = sk.owner ? D.GENERALS.find((x) => x.id === sk.owner) : null;
+        key = !own ? "legacy" : own.house && groupMap["h-" + own.house] ? "h-" + own.house : "h-ronin";
+      }
+      groupMap[key].list.push(sk);
+    });
+    ui.skillOpen = ui.skillOpen || {};
+    const skills = skillGroups
+      .filter((gr) => gr.list.length)
+      .map((gr) => {
+        const open = ui.skillOpen[gr.key] != null ? ui.skillOpen[gr.key] : gr.open;
+        const picked = gr.list.filter((sk) => d.skills.indexOf(sk.id) >= 0).length;
+        return (
+          '<div class="skill-group"><button class="skill-group-head' + (open ? " open" : "") + '" data-act="skill-group" data-group="' + gr.key + '" aria-expanded="' + open + '">' +
+          (open ? "▾ " : "▸ ") + esc(gr.title) + "　" + picked + "／" + gr.list.length + "</button>" +
+          (open ? '<div class="seg skill-seg">' + gr.list.map(chipOf).join("") + "</div>" : "") +
+          "</div>"
+        );
+      })
       .join("");
     const skillTotal = Object.keys(D.SKILLS).length;
     const skill = D.SKILLS[d.skillFocus && d.skills.indexOf(d.skillFocus) >= 0 ? d.skillFocus : d.skills[0]];
@@ -6555,7 +7095,7 @@ function syncLords() {
       skillTotal +
       "）</h3><p>" +
       esc(skill ? skill.name + "：" + skill.desc : "") +
-      '</p><div class="seg skill-seg">' +
+      '</p><div class="skill-groups">' +
       skills +
       '</div><div class="row-actions"><button class="btn" data-act="skill-all">全技能</button><button class="btn" data-act="skill-clear">只留一項</button></div><h3>登場</h3><div class="row-actions"><button class="btn" data-act="year-dec">－</button><span>登場年 ' +
       d.appearYear +
@@ -7307,6 +7847,16 @@ function syncLords() {
       });
       render();
       toast("統率、武勇、智謀、政務已設為 100");
+      return;
+    }
+    if (act === "skill-group") {
+      readName();
+      const key = el.dataset.group;
+      ui.skillOpen = ui.skillOpen || {};
+      const cur = ui.skillOpen[key];
+      const defOpen = key === "common";
+      ui.skillOpen[key] = cur == null ? !defOpen : !cur;
+      render();
       return;
     }
     if (act === "skill-all" || act === "skill-clear") {
