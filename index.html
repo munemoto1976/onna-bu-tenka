@@ -308,6 +308,9 @@ h1.brand {
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
 }
 .cmd-dock.tall { max-height: 62%; }
+.cmd-dock.guns { max-height: 80%; }
+.gun-assign .gun-foot { position: sticky; bottom: calc(-8px - env(safe-area-inset-bottom)); background: #f7edd8; padding: 6px 0 8px; z-index: 1; margin-top: 6px; }
+.gun-assign h3 { margin: 2px 0; }
 .cmd-dock.tall .batch-live { display: contents; }
 .cmd-dock.tall .batch-live .row-actions { position: sticky; bottom: calc(-8px - env(safe-area-inset-bottom)); background: #f7edd8; padding: 6px 0 8px; z-index: 1; }
 .cmd-dock .row-actions { margin: 0; }
@@ -498,6 +501,16 @@ h1.brand {
 .preset-btn { width: 72px; flex: none; padding: 0; border: 2px solid transparent; background: transparent; }
 .preset-btn.on { border-color: var(--seal); }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.gun-line { margin: 4px 0 8px; font-size: 16px; }
+.gun-line .gun-note { font-size: 14px; color: var(--ink-2, #4a3a2a); }
+.btn.small { padding: 4px 8px; font-size: 15px; min-height: 34px; }
+.gun-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.gun-row .gun-name { font-weight: 700; min-width: 5.5em; }
+.gun-row .gun-num { flex: 1; font-size: 15px; }
+.gun-row .gun-btns { display: flex; gap: 4px; }
+.cell.vtarget { outline: 4px dashed #1d4fa8; outline-offset: -4px; background-image: linear-gradient(rgba(29,79,168,0.16), rgba(29,79,168,0.16)); box-shadow: none; }
+.cell.vtarget::after { content: "可射"; position: absolute; top: 1px; right: 1px; font-size: 10px; line-height: 1; padding: 1px 2px; background: #1d4fa8; color: #fff; border-radius: 2px; }
+.cell .gun-tag { font-size: 11px; line-height: 1; color: #5a2a12; font-weight: 700; }
 .skill-group { margin: 6px 0; }
 .skill-group-head { display: block; width: 100%; text-align: left; font: inherit; font-size: 17px; padding: 8px 10px; border: 1px solid var(--line); background: var(--paper-2); color: var(--ink); border-radius: 6px; min-height: 40px; }
 .skill-group-head.open { background: var(--paper); font-weight: 700; }
@@ -808,7 +821,7 @@ details.skill-notes ul { margin: 4px 0; padding-left: 18px; }
     { h: "一季的節奏", p: "每季每座城只能下令一次。點選我方城池，選一項命令，再按「結束本季」。兵糧在秋季收成，養兵則四季都要吃。" },
     { h: "兵力在人，不在城", p: "城只有石高、商業、城防、民心。士兵屬於武將。知行愈高，她能養的兵愈多，也愈忠；若她出走，兵就跟著走。" },
     { h: "忠誠會自己走路", p: "忠誠由義理、與家督的相性、功勳與封賞、家督的政務，以及野心共同決定。不滿的人會先寫密信，然後投靠鄰國、或占城自立。委任意氣高的城主，她可能擅自出兵。" },
-    { h: "野戰看士氣", p: "出兵前選陣形。鶴翼克魚鱗、魚鱗克鋒矢、鋒矢克鶴翼；方圓克車懸、車懸克偏月、偏月克方圓。士氣崩潰就會潰走，人數再多也沒用。火計、偽報、混亂與特技，是小部隊翻盤的路。" },
+    { h: "野戰看士氣", p: "出兵前選陣形。鶴翼克魚鱗、魚鱗克鋒矢、鋒矢克鶴翼；方圓克車懸、車懸克偏月、偏月克方圓。士氣崩潰就會潰走，人數再多也沒用。火計、偽報、混亂與特技，是小部隊翻盤的路。鐵炮：在港口城（海岸）買較便宜，內陸也能買但較貴；南蠻交易等貿易特技有折扣。買到的先進城中庫存，再用「配給鐵炮」分給武將（不能多於兵力）。野戰中有鐵炮的部隊可用「鐵炮」齊射隔一格的敵軍，齊射後本回合行動結束。" },
     { h: "攻城", p: "守方可以選擇野戰或據城。城防、存糧與時間決定攻城。鄰城可能派援軍。撐不住時可以開城，當屬國繼續玩，日後再獨立。" },
     { h: "勝利", p: "直屬或作為屬國納入的城布滿全圖，且自己不是別人的屬國，即為統一。城全部失去又拒絕投降，則對局結束。" },
   ];
@@ -1276,6 +1289,98 @@ details.skill-notes ul { margin: 4px 0; padding-left: 18px; }
   function hasSkill(g, id) {
     return !!(g && g.skills && g.skills.indexOf(id) >= 0);
   }
+  /* ---- v14 鐵炮 ---- */
+  const GUN_LOTS = [10, 25, 50];
+  function gunPort(c) {
+    return !!c && c.terrain === "coast";
+  }
+  function gunUnitPrice(c, g) {
+    let price = gunPort(c) ? 3 : 4.5;
+    if (g && hasSkill(g, "nanban")) price *= 0.8;
+    if (g && hasSkill(g, "hiradoShioBroker")) price *= 0.9;
+    return price;
+  }
+  function gunQuote(c, g, qty) {
+    qty = Math.max(0, Math.floor(Number(qty) || 0));
+    return { qty: qty, unit: Math.round(gunUnitPrice(c, g) * 100) / 100, cost: Math.round(gunUnitPrice(c, g) * qty), port: gunPort(c) };
+  }
+  function gunsOf(x) {
+    return x && typeof x.guns === "number" && isFinite(x.guns) ? Math.max(0, Math.floor(x.guns)) : 0;
+  }
+  /* 鐵炮不能多於兵力：多出來的退回本人所在的己方城庫；沒有己方城（浪人等）就散失 */
+  function normalizeGuns(st) {
+    if (!st || !st.generals) return;
+    Object.values(st.castles || {}).forEach((c) => {
+      c.guns = gunsOf(c);
+    });
+    Object.values(st.generals).forEach((g) => {
+      const have = gunsOf(g);
+      const cap = Math.max(0, g.troops || 0);
+      if (have <= cap) {
+        g.guns = have;
+        return;
+      }
+      const extra = have - cap;
+      g.guns = cap;
+      const c = g.castleId && st.castles ? st.castles[g.castleId] : null;
+      if (c && !g.ronin && g.houseId && c.houseId === g.houseId) c.guns = gunsOf(c) + extra;
+    });
+  }
+
+  function cmdGunBuy(c, h, g, params) {
+    const qty = Math.floor(Number(params.qty) || 0);
+    if (GUN_LOTS.indexOf(qty) < 0) return { ok: false, error: "請選擇購買數量" };
+    const q = gunQuote(c, g, qty);
+    if (h.gold < q.cost) return { ok: false, error: "金錢不足（需 " + q.cost + " 貫）" };
+    h.gold -= q.cost;
+    c.guns = gunsOf(c) + qty;
+    g.merit += 1;
+    const msg = g.name + "在" + c.name + "購入鐵炮 " + qty + " 挺（" + q.cost + " 貫）。城中庫存 " + c.guns + " 挺。";
+    pushLog(msg);
+    return { ok: true, message: msg };
+  }
+  /* 配給鐵炮：不消耗行動。delta>0 從城庫配給本人；delta<0 交回城庫 */
+  function gunAssign(castleId, gid, delta) {
+    if (!state) return { ok: false, error: "沒有對局" };
+    const c = state.castles[castleId];
+    const g = gen(gid);
+    if (!c || c.houseId !== state.playerHouse) return { ok: false, error: "不是我方城池" };
+    if (!g || g.ronin || g.houseId !== c.houseId || g.castleId !== c.id) return { ok: false, error: "她不在這座城" };
+    delta = Math.floor(Number(delta) || 0);
+    if (!delta) return { ok: false, error: "沒有變動" };
+    if (delta > 0) {
+      const room = Math.max(0, g.troops - gunsOf(g));
+      if (room <= 0) return { ok: false, error: g.name + "的鐵炮已和兵力一樣多" };
+      if (gunsOf(c) <= 0) return { ok: false, error: "城中沒有庫存鐵炮" };
+      const n = Math.min(delta, room, gunsOf(c));
+      c.guns = gunsOf(c) - n;
+      g.guns = gunsOf(g) + n;
+      return { ok: true, message: "配給" + g.name + "鐵炮 " + n + " 挺。" };
+    }
+    const n = Math.min(-delta, gunsOf(g));
+    if (n <= 0) return { ok: false, error: g.name + "沒有鐵炮" };
+    g.guns = gunsOf(g) - n;
+    c.guns = gunsOf(c) + n;
+    return { ok: true, message: g.name + "交回鐵炮 " + n + " 挺。" };
+  }
+  function gunAutoAssign(castleId) {
+    if (!state) return { ok: false, error: "沒有對局" };
+    const c = state.castles[castleId];
+    if (!c || c.houseId !== state.playerHouse) return { ok: false, error: "不是我方城池" };
+    let moved = 0;
+    const gens = gensIn(c.id, c.houseId).filter((g) => g.troops > 0);
+    // 先補滿缺口大的人
+    gens.sort((a, b) => (b.troops - gunsOf(b)) - (a.troops - gunsOf(a)));
+    gens.forEach((g) => {
+      const n = Math.min(gunsOf(c), Math.max(0, g.troops - gunsOf(g)));
+      if (n > 0) {
+        c.guns -= n;
+        g.guns = gunsOf(g) + n;
+        moved += n;
+      }
+    });
+    return { ok: true, moved: moved, message: moved ? "已配給 " + moved + " 挺。" : "沒有可配給的鐵炮。" };
+  }
   /* ---- v13 專屬特技共用小工具 ---- */
   function fmt1(x) {
     return Math.round(x * 10) / 10;
@@ -1442,6 +1547,7 @@ function appointLord(castleId) {
   c.lordId = (daimyo || gens[0]).id;
 }
 function syncLords() {
+  normalizeGuns(state);
   allCastles().forEach((c) => {
     const lord = c.lordId ? gen(c.lordId) : null;
     const ok = lord && !lord.ronin && lord.houseId === c.houseId && lord.castleId === c.id;
@@ -1819,8 +1925,12 @@ function syncLords() {
         lordId: null,
         commanded: null,
         delegate: false,
+        guns: 0,
       };
     });
+    /* v14：新對局給南蠻貿易港少量起始鐵炮（大友 臼杵 50、島津 鹿兒島 30）。舊存檔不加。 */
+    if (castles.usuki && castles.usuki.houseId === "otomo") castles.usuki.guns = 50;
+    if (castles.kagoshima && castles.kagoshima.houseId === "shimazu") castles.kagoshima.guns = 30;
     const generals = {};
     D.GENERALS.forEach((g) => {
       generals[g.id] = {
@@ -1843,6 +1953,7 @@ function syncLords() {
         castleId: g.castle,
         fief: g.fief,
         troops: g.troops,
+        guns: 0,
         drill: g.drill || 20,
         merit: g.merit || 0,
         rewards: g.rewards || 40,
@@ -2170,6 +2281,7 @@ function syncLords() {
     else if (type === "sortie") res = cmdSortie(c, h, params, opt);
     else if (type === "plot") res = cmdPlot(c, h, actor, params);
     else if (type === "diplo") res = cmdDiplo(c, h, actor, params);
+    else if (type === "gunbuy") res = cmdGunBuy(c, h, actor, params);
     else return { ok: false, error: "沒有這道命令" };
     if (!res.ok) return res;
     if (type === "sortie") (params.generalIds || []).forEach((id) => spend(gen(id), "sortie"));
@@ -2551,6 +2663,7 @@ function syncLords() {
       recruit: 1,
       train: 1,
       rest: 1,
+      gunbuy: 1,
     };
     if (!allowed[type]) return { ok: false, error: "這道命令要逐一指定", lines: [] };
     const sim = {
@@ -2560,6 +2673,7 @@ function syncLords() {
       defense: real.defense,
       order: real.order,
       terrain: real.terrain,
+      qty: (params && params.qty) || GUN_LOTS[0],
     };
     const local = {};
     (ids || []).forEach((id) => {
@@ -2648,6 +2762,13 @@ function syncLords() {
       if (gain < 1) return { ok: false, id: g.id, error: "練度已滿", gain: 0, cost: 0, rice: 0 };
       bag.drill = next;
       return { ok: true, id: g.id, gain: gain, cost: cost, rice: 0, label: "練 +" + gain };
+    }
+    if (type === "gunbuy") {
+      const qty = Math.floor(Number(sim.qty) || 0);
+      if (GUN_LOTS.indexOf(qty) < 0) return { ok: false, id: g.id, error: "請選擇購買數量", gain: 0, cost: 0, rice: 0 };
+      const q = gunQuote(sim, g, qty);
+      if (goldLeft < q.cost) return { ok: false, id: g.id, error: "金錢不足", gain: 0, cost: q.cost, rice: 0 };
+      return { ok: true, id: g.id, gain: qty, cost: q.cost, rice: 0, label: "鐵炮 +" + qty + "（" + q.cost + " 貫）" };
     }
     const gain0 = restGain(sim, g);
     const nextOrder = Math.min(100, sim.order + gain0);
@@ -2920,6 +3041,7 @@ function syncLords() {
         maxTroops: g.troops,
         morale: clamp(iround(42 + g.lea * 0.34 + loyaltyOf(g) * 0.1), 36, 98),
         drill: g.drill || 0,
+        guns: Math.min(gunsOf(g), g.troops),
         loyalty: loyaltyOf(g),
         routed: false,
         defected: false,
@@ -3466,9 +3588,49 @@ function syncLords() {
     checkUnit(battle, def);
     checkUnit(battle, atk);
   }
+  /* ---- v14 鐵炮齊射：射程 2（隔一格）；不能打鄰接（鄰接請用攻擊）。開火即結束該部隊本回合行動 ---- */
+  function volleyGuns(u) {
+    return Math.min(gunsOf(u), Math.max(0, u.troops || 0));
+  }
+  function volleyTargets(battle, unit) {
+    if (volleyGuns(unit) <= 0 || unit.routed || unit.troops <= 0) return [];
+    return battle.units.filter((o) => o.side !== unit.side && !o.routed && o.troops > 0 && o.col >= 0 && manhattan(unit, o) === 2);
+  }
+  function volleyDamage(battle, unit, target) {
+    const guns = volleyGuns(unit);
+    const t = tileAt(battle, target.col, target.row);
+    const tt = t ? t.t : "P";
+    const cover = tt === "F" ? 0.85 : tt === "H" ? 0.75 : 1;
+    const raw = guns * 0.42 * (1 + (unit.drill || 0) / 250) * cover;
+    return clamp(iround(raw), 1, iround(target.troops * 0.25) + 4);
+  }
+  function doVolley(battle, unit, target) {
+    if (!target || target.side === unit.side || target.routed || target.troops <= 0) return { ok: false, error: "沒有目標" };
+    if (volleyGuns(unit) <= 0) return { ok: false, error: "這支部隊沒有鐵炮" };
+    const dist = manhattan(unit, target);
+    if (dist < 2) return { ok: false, error: "鐵炮打不到鄰接的敵軍，請用攻擊" };
+    if (dist > 2) return { ok: false, error: "鐵炮射程不足（只能打隔一格的敵軍）" };
+    const dmg = volleyDamage(battle, unit, target);
+    const before = target.morale;
+    target.troops -= dmg;
+    target.morale -= 4 + (dmg / Math.max(28, target.troops + dmg)) * 18;
+    if (target.morale <= 0 && target.troops > 0 && sk(target, "nawaSukeDrum") && !uflag(target).drum) {
+      uflag(target).drum = true;
+      target.morale = 8;
+    }
+    const an = gen(unit.generalId) ? gen(unit.generalId).name : "攻方";
+    const dn = gen(target.generalId) ? gen(target.generalId).name : "守方";
+    blog(battle, an + "鐵炮齊射" + dn + "，損兵 " + dmg + "。");
+    checkUnit(battle, target);
+    return { ok: true, damage: dmg, moraleLoss: before - target.morale };
+  }
   function applyBattleAction(battle, unit, action) {
     if (!action || !action.type) return { ok: false, error: "沒有命令" };
     if (unit.routed || unit.troops <= 0) return { ok: false, error: "部隊已潰" };
+    if (action.type === "volley") {
+      const target = battle.units.find((u) => u.uid === action.target);
+      return doVolley(battle, unit, target);
+    }
     if (action.type === "wait") {
       unit.morale = clamp(unit.morale + 6, 0, 100);
       blog(battle, gen(unit.generalId).name + "整頓隊列。");
@@ -3790,6 +3952,11 @@ function syncLords() {
       }
       const rumorT = foes.find((f) => manhattan(unit, f) <= 3 && f.loyalty < 45);
       if (rumorT && (hasSkill(g, "chouryaku") || g.int >= 85) && rand() < 0.45) return { type: "rumor", target: rumorT.uid };
+    }
+    const volley = volleyTargets(battle, unit);
+    if (volley.length) {
+      volley.sort((a, b) => a.troops - b.troops || a.morale - b.morale);
+      return { type: "volley", target: volley[0].uid };
     }
     const adj = adjacentEnemies(battle, unit);
     if (adj.length) {
@@ -4818,9 +4985,45 @@ function syncLords() {
     if (!c || c.houseId !== item.houseId) return;
     autoCommandsForCastle(c, "ai");
   }
+  /* v14 AI：買鐵炮（留足 300 貫周轉金）、把庫存配給駐城武將 */
+  function aiDistributeGuns(c, h) {
+    let moved = 0;
+    const gens = gensIn(c.id, h.id).filter((g) => g.troops > 0);
+    gens.sort((a, b) => (b.troops - gunsOf(b)) - (a.troops - gunsOf(a)));
+    gens.forEach((g) => {
+      const n = Math.min(gunsOf(c), Math.max(0, g.troops - gunsOf(g)));
+      if (n > 0) {
+        c.guns -= n;
+        g.guns = gunsOf(g) + n;
+        moved += n;
+      }
+    });
+    return moved;
+  }
+  function aiGunPlan(c, h, idle) {
+    if (!c || !h || !idle.length) return null;
+    const gens = gensIn(c.id, h.id);
+    const troops = gens.reduce((s, g) => s + g.troops, 0);
+    const have = gunsOf(c) + gens.reduce((s, g) => s + gunsOf(g), 0);
+    const target = Math.min(120, Math.floor(troops * 0.2));
+    const need = target - have;
+    if (need < 10) return null;
+    const reserve = 300;
+    const options = GUN_LOTS.filter((q) => q <= need + 15).sort((a, b) => b - a);
+    for (let i = 0; i < options.length; i++) {
+      const qty = options[i];
+      const buyers = idle.filter((g) => !g.acted && h.gold >= gunQuote(c, g, qty).cost + reserve);
+      if (!buyers.length) continue;
+      buyers.sort((a, b) => gunQuote(c, a, qty).cost - gunQuote(c, b, qty).cost);
+      return { generalId: buyers[0].id, qty: qty };
+    }
+    return null;
+  }
   function autoCommandsForCastle(c, mode) {
     const h = house(c.houseId);
     if (!h || !h.alive) return;
+    if (h.id !== state.playerHouse || c.delegate) aiDistributeGuns(c, h);
+    let gunTries = 0;
     let sortieDone = false;
     let plotDone = false;
     let rewardDone = false;
@@ -4836,6 +5039,18 @@ function syncLords() {
           if (state.pending) return;
           continue;
         }
+      }
+      if (gunTries < 2) {
+        const plan = aiGunPlan(c, h, idleHere(c));
+        if (plan) {
+          gunTries += 1;
+          const r = command(c.id, "gunbuy", plan, { ai: true });
+          if (r.ok) {
+            if (h.id !== state.playerHouse || c.delegate) aiDistributeGuns(c, h);
+            continue;
+          }
+        }
+        gunTries = 2;
       }
       const g = idleHere(c)[0];
       if (!g) return;
@@ -5168,6 +5383,7 @@ function syncLords() {
       plot: "調略",
       diplo: "外交",
       standby: "待命",
+      gunbuy: "購買鐵炮",
     };
     return map[id] || id;
   }
@@ -5329,6 +5545,7 @@ function syncLords() {
     stripPortraits(state);
     grantNewUniques(state);
     ensureCastleCaps(state);
+    normalizeGuns(state);
     queueVassalOffers();
     return { ok: true };
   }
@@ -5422,9 +5639,15 @@ function syncLords() {
     dateLabel,
     hasSkill,
     grantNewUniques,
+    gunQuote,
+    gunsOf,
+    gunAssign,
+    gunAutoAssign,
+    gunPort,
+    GUN_LOTS,
     /* 測試用：把戰場與內政的內部函式露出來（遊戲本身不使用） */
     _t: {
-      createBattle, melee, applyBattleAction, initScore, reachable, doMove, doCharge, doScheme, doSkill, startRound, advance,
+      createBattle, melee, chooseAiAction, doVolley, volleyTargets, applyBattleAction, initScore, reachable, doMove, doCharge, doScheme, doSkill, startRound, advance,
       enterTile, tileAt, moveBudget, restGain, fortifyGain, fortifyCost, recruitCost, trainCost, giftCost, rewardPlan,
       plotChance, castleGoldMult, resolveSiegeAction, runEconomy, runPlots, addGrief, maybeSortie, decideCastle,
       commercePreview, reclaimPreview, applyDefense, applyDiplo, cmdReward, gen, house, checkUnit, gensIn,
@@ -5967,10 +6190,11 @@ function syncLords() {
     ["move", "移動"],
     ["reward", "封賞"],
     ["sortie", "出兵"],
+    ["gunbuy", "購買鐵炮"],
   ];
 
   function newBatch(cmd) {
-    return { cmd: cmd || "", ids: [], target: null, kind: null, amount: null, confirmed: false };
+    return { cmd: cmd || "", ids: [], target: null, kind: null, amount: null, confirmed: false, qty: cmd === "gunbuy" ? NB.GUN_LOTS[0] : null };
   }
   function batchIsSpecial() {
     return !!ui.batch && (ui.batch.cmd === "move" || ui.batch.cmd === "reward" || ui.batch.cmd === "sortie");
@@ -6006,6 +6230,7 @@ function syncLords() {
     }
     if (b.cmd === "reward" && b.kind !== "fief" &&
         !(b.kind === "gold" && [80, 160, 240].includes(b.amount))) return "先選封賞額度";
+    if (b.cmd === "gunbuy" && NB.GUN_LOTS.indexOf(b.qty) < 0) return "先選購買數量";
     return "";
   }
   function batchOptions(c) {
@@ -6036,6 +6261,11 @@ function syncLords() {
         '" data-act="batch-reward-gold" data-amount="' + amount + '">賞金 ' + amount + ' 貫</button>'
       ).join('') + '<button class="chip' + (b.kind === "fief" ? ' on' : '') +
         '" data-act="batch-reward-fief">加增知行 300 石</button></div>';
+    }
+    if (b.cmd === "gunbuy") {
+      const q1 = NB.gunQuote(c, null, 1);
+      return '<p>選擇每位購買數量：' + (q1.port ? "港口城" : "非港口城") + '，基準每挺 ' + q1.unit + ' 貫（貿易特技另有折扣）。城中庫存 ' + NB.gunsOf(c) + ' 挺。</p><div class="chip-row">' +
+        NB.GUN_LOTS.map(q => '<button class="chip' + (b.qty === q ? ' on' : '') + '" data-act="batch-gun-qty" data-qty="' + q + '">' + q + ' 挺</button>').join('') + '</div>';
     }
     return "";
   }
@@ -6135,6 +6365,7 @@ function syncLords() {
       g.int +
       "</span><span class=\"gs\">兵 " +
       fmt(g.troops) +
+      (NB.gunsOf(g) ? "　炮 " + NB.gunsOf(g) : "") +
       "</span>" +
       forecast +
       "</button>"
@@ -6163,9 +6394,29 @@ function syncLords() {
       "</small></span></button>"
     );
   }
+  function gunAssignHTML(c) {
+    const s = S();
+    const gens = gensHere(c).filter((g) => g.troops > 0 || NB.gunsOf(g) > 0);
+    const rows = gens
+      .map((g) => {
+        return (
+          '<div class="gun-row"><span class="gun-name">' + esc(g.name) + '</span><span class="gun-num">兵 ' + fmt(g.troops) + "　炮 " + NB.gunsOf(g) + "</span>" +
+          '<span class="gun-btns"><button class="btn small" data-act="gun-adj" data-id="' + g.id + '" data-d="-10">−10</button>' +
+          '<button class="btn small" data-act="gun-adj" data-id="' + g.id + '" data-d="10">+10</button>' +
+          '<button class="btn small" data-act="gun-adj" data-id="' + g.id + '" data-d="9999">全配</button></span></div>'
+        );
+      })
+      .join("");
+    return (
+      '<div class="gun-assign"><h3>配給鐵炮</h3><p>城中庫存 ' + NB.gunsOf(c) + " 挺。鐵炮不能多於兵力；不消耗行動。</p>" +
+      (rows || "<p>這座城沒有駐軍。</p>") +
+      '<div class="row-actions gun-foot"><button class="btn" data-act="gun-auto">自動配給</button><button class="btn primary" data-act="gun-close">完成</button></div></div>'
+    );
+  }
   function dockHTML(c) {
     const s = S();
     if (!c || c.houseId !== s.playerHouse) return "";
+    if (ui.gunAssign) return gunAssignHTML(c);
     if (ui.pick) return pickerHTML(c);
   if (ui.batch) {
     const info = batchLines(c);
@@ -6185,7 +6436,9 @@ function syncLords() {
     if (ui.batch && ui.batch.cmd && preview) {
       const gain = (preview.lines || []).reduce((n, line) => n + (line.ok ? line.gain : 0), 0);
       const gainText =
-        ui.batch.cmd === "commerce"
+        ui.batch.cmd === "gunbuy"
+          ? "鐵炮合計 +" + fmt(gain) + " 挺"
+          : ui.batch.cmd === "commerce"
           ? "商業合計 +" + gain.toFixed(1)
           : ui.batch.cmd === "reclaim"
             ? "石高合計 +" + fmt(gain)
@@ -6408,6 +6661,14 @@ function syncLords() {
       " 人，駐城 " +
       gens.length +
       " 人。</p>" +
+      '<p class="gun-line">鐵炮：庫存 ' +
+      NB.gunsOf(c) +
+      " 挺　配給 " +
+      gens.reduce((n, g) => n + NB.gunsOf(g), 0) +
+      " 挺" +
+      (NB.gunPort(c) ? '　<span class="gun-note">（港口，購買較便宜）</span>' : '<span class="gun-note">（內陸，購買較貴）</span>') +
+      (mine ? '　<button class="btn small" data-act="gun-open">配給鐵炮</button>' : "") +
+      "</p>" +
       daimyoSlot(c, h) +
       filters +
       '<div class="gen-grid">' +
@@ -6420,7 +6681,7 @@ function syncLords() {
       (mine ? "" : "<p>" + esc(NB.advice(c.id)) + "</p>") +
       tut +
       "</div>" +
-      (mine ? '<div class="cmd-dock' + (ui.batch && ui.batch.cmd === "sortie" ? " tall" : "") + '" data-scroll="dock-' + c.id + '">' + tools + dockHTML(c) + "</div>" : "")
+      (mine ? '<div class="cmd-dock' + (ui.batch && ui.batch.cmd === "sortie" ? " tall" : "") + (ui.gunAssign ? " guns" : "") + '" data-scroll="dock-' + c.id + '">' + (ui.gunAssign ? "" : tools) + dockHTML(c) + "</div>" : "")
     );
   }
   function commandGrid(c) {
@@ -6441,6 +6702,7 @@ function syncLords() {
       ["sortie", "出兵"],
       ["plot", "調略"],
       ["diplo", "外交"],
+      ["gunbuy", "購買鐵炮"],
     ];
     if (remote) cmds = [["reward", "封賞"], ["diplo", "外交"]];
     const buttons = cmds
@@ -6494,6 +6756,21 @@ function syncLords() {
         (f.ok ? '<button class="btn primary" data-act="confirm-develop">確定</button>' : "") +
         back +
         "</div>"
+      );
+    }
+    if (p.type === "gunbuy") {
+      const g = s.generals[ui.focus];
+      const lots = NB.GUN_LOTS.map((q) => {
+        const qt = NB.gunQuote(c, g, q);
+        return '<button class="btn" data-act="gun-buy" data-qty="' + q + '">買 ' + q + " 挺（" + qt.cost + " 貫）</button>";
+      }).join("");
+      const one = NB.gunQuote(c, g, 1);
+      return (
+        '<div class="picker"><p>' + esc(g ? g.name : "") + "　購買鐵炮</p><p>" +
+        (one.port ? "港口城：每挺 " : "非港口城：每挺 ") + one.unit + " 貫" +
+        (g && (NB.hasSkill(g, "nanban") || NB.hasSkill(g, "hiradoShioBroker")) ? "（已套用貿易折扣）" : "") +
+        "。城中庫存 " + NB.gunsOf(c) + " 挺。現有金錢 " + fmt(s.houses[s.playerHouse].gold) + " 貫。</p>" +
+        '<div class="row-actions">' + lots + "</div><p>買到的鐵炮先進城中庫存，再用「配給鐵炮」分給武將。</p>" + back + "</div>"
       );
     }
     if (p.type === "gen") {
@@ -6680,6 +6957,10 @@ function syncLords() {
         (g.drill || 0) +
         "　功勳 " +
         (g.merit || 0) +
+        "</p><p>鐵炮 " +
+        NB.gunsOf(g) +
+        " 挺" +
+        (g.castleId && s.castles[g.castleId] ? "　（所在城庫存 " + NB.gunsOf(s.castles[g.castleId]) + " 挺）" : "") +
         "</p>"
       : "<p>" +
         (g.ronin ? "浪人。" : esc((s.houses[g.houseId] && s.houses[g.houseId].name) || "") + "家。") +
@@ -6687,7 +6968,9 @@ function syncLords() {
         NB.loyaltyWord(g.ronin ? 0 : NB.loyaltyOf(g)) +
         "</p><p>兵力 " +
         fmt(g.troops) +
-        "</p>";
+        "　鐵炮 " +
+        NB.gunsOf(g) +
+        " 挺</p>";
     return modalWrap(
       '<div class="person">' +
         portraitHTML(g, "md") +
@@ -6813,6 +7096,9 @@ function syncLords() {
     );
   }
 
+  function volleyCellOk(b, active, u) {
+    return u.side !== active.side && !u.routed && u.troops > 0 && Math.abs(u.col - active.col) + Math.abs(u.row - active.row) === 2 && Math.min(NB.gunsOf(active), active.troops) > 0;
+  }
   function battleHTML() {
     const s = S();
     const b = s.pending.battle;
@@ -6832,7 +7118,9 @@ function syncLords() {
         if (u && u.side !== side) cls.push("foe");
         const who = g ? esc(shortName(g)) : "";
         const bar = u ? '<div class="mh"><i style="width:' + clamp(u.morale, 0, 100) + '%"></i></div>' : "";
-        cells.push('<button class="' + cls.join(" ") + '" data-act="cell" data-col="' + c + '" data-row="' + r + '"><span class="who">' + who + "</span>" + bar + "</button>");
+        const gunTag = u && NB.gunsOf(u) > 0 ? '<span class="gun-tag">炮' + Math.min(NB.gunsOf(u), u.troops) + "</span>" : "";
+        if (u && ui.battleMode === "volley" && active && volleyCellOk(b, active, u)) cls.push("vtarget");
+        cells.push('<button class="' + cls.join(" ") + '" data-act="cell" data-col="' + c + '" data-row="' + r + '"><span class="who">' + who + "</span>" + gunTag + bar + "</button>");
       }
     }
     let sideHTML = "";
@@ -6874,11 +7162,13 @@ function syncLords() {
           Math.round(active.morale) +
           "　" +
           esc((D.FORMATIONS.find((f) => f.id === active.formation) || {}).name || "") +
+          "　鐵炮 " +
+          Math.min(NB.gunsOf(active), active.troops) +
           "</p>"
         : "<p>整頓中。</p>";
       const cmds = mineTurn
         ? '<div class="cmd-col">' +
-          ["move,移動", "attack,攻擊", "charge,突擊", "fire,火計", "rumor,偽報", "confuse,混亂", "skill,特技", "wait,待機"]
+          ["move,移動", "attack,攻擊", "charge,突擊", "volley,鐵炮", "fire,火計", "rumor,偽報", "confuse,混亂", "skill,特技", "wait,待機"]
             .map((pair) => {
               const parts = pair.split(",");
               const on = ui.battleMode === parts[0];
@@ -7300,6 +7590,7 @@ function syncLords() {
     }
     if (act === "castle") {
       ui.castleId = el.dataset.id;
+      ui.gunAssign = false;
       ui.pick = null;
       ui.focus = null;
       ui.batch = null;
@@ -7351,6 +7642,12 @@ function syncLords() {
         ui.batch.target = target.id;
         ui.batch.confirmed = false;
       }
+      render();
+      return;
+    }
+    if (act === "batch-gun-qty") {
+      if (!ui.batch || ui.batch.cmd !== "gunbuy") return;
+      ui.batch.qty = Number(el.dataset.qty);
       render();
       return;
     }
@@ -7411,7 +7708,7 @@ function syncLords() {
       const ids = visibleGenerals(c)
         .filter((g) => !g.acted)
         .map((g) => g.id);
-      const preview = NB.batchForecast(c.id, ui.batch.cmd, ids);
+      const preview = NB.batchForecast(c.id, ui.batch.cmd, ids, ui.batch);
       ui.batch.ids = (preview.lines || []).filter((line) => line.ok).map((line) => line.id);
       paintBatch();
       return;
@@ -7480,7 +7777,7 @@ function syncLords() {
       const ids = visibleGenerals(c)
         .filter((g) => (ui.batch.ids || []).indexOf(g.id) >= 0)
         .map((g) => g.id);
-      const preview = NB.batchForecast(c.id, ui.batch.cmd, ids);
+      const preview = NB.batchForecast(c.id, ui.batch.cmd, ids, ui.batch);
       if (!preview.ok) {
         toast(preview.error);
         render();
@@ -7489,7 +7786,7 @@ function syncLords() {
       let n = 0;
       let last = "";
       for (let i = 0; i < preview.ids.length; i++) {
-        const res = NB.command(c.id, ui.batch.cmd, { generalId: preview.ids[i] });
+        const res = NB.command(c.id, ui.batch.cmd, { generalId: preview.ids[i], qty: ui.batch.qty });
         if (!res.ok) {
           last = res.error;
           break;
@@ -7556,6 +7853,36 @@ function syncLords() {
       const pick = ui.pick;
       if (!pick || pick.type !== "develop") return;
       const res = NB.command(ui.castleId, pick.cmd, { generalId: ui.focus });
+      afterCommand(res);
+      if (res.ok) ui.focus = null;
+      return;
+    }
+    if (act === "gun-open") {
+      ui.gunAssign = true;
+      ui.pick = null;
+      ui.batch = null;
+      render();
+      return;
+    }
+    if (act === "gun-close") {
+      ui.gunAssign = false;
+      render();
+      return;
+    }
+    if (act === "gun-adj") {
+      const res = NB.gunAssign(ui.castleId, el.dataset.id, Number(el.dataset.d));
+      if (!res.ok) toast(res.error);
+      render();
+      return;
+    }
+    if (act === "gun-auto") {
+      const res = NB.gunAutoAssign(ui.castleId);
+      toast(res.message || res.error);
+      render();
+      return;
+    }
+    if (act === "gun-buy") {
+      const res = NB.command(ui.castleId, "gunbuy", { generalId: ui.focus, qty: Number(el.dataset.qty) });
       afterCommand(res);
       if (res.ok) ui.focus = null;
       return;
@@ -7985,6 +8312,12 @@ function syncLords() {
       render();
       return;
     }
+    if (cmd === "gunbuy") {
+      ui.gunAssign = false;
+      ui.pick = { type: "gunbuy" };
+      render();
+      return;
+    }
     if (cmd === "reclaim" || cmd === "commerce") {
       ui.pick = { type: "develop", cmd: cmd };
       render();
@@ -8075,6 +8408,12 @@ function syncLords() {
     if (!active || active.side !== NB.humanSideOf()) return;
     if (!ui.battleMode) {
       toast("請先選命令");
+      return;
+    }
+    if (ui.battleMode === "volley" && Math.min(NB.gunsOf(active), active.troops) <= 0) {
+      toast("這支部隊沒有鐵炮");
+      ui.battleMode = null;
+      render();
       return;
     }
     if (ui.battleMode === "move") {
