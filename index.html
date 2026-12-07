@@ -1844,7 +1844,8 @@ function syncLords() {
     }
     const aff = Number(o.aff);
     if (!(aff >= 0 && aff <= 150)) return "相性須介於 0 到 150";
-    if (!o.skills || !o.skills.length || !D.SKILLS[o.skills[0]] || D.SKILLS[o.skills[0]].unique) return "請選一項特技";
+    if (!Array.isArray(o.skills) || !o.skills.length) return "請至少選一項特技";
+    if (!o.skills.every((id) => D.SKILLS[id])) return "特技不正確";
     const y = Number(o.appearYear);
     if (!(y >= 1550 && y <= 1620)) return "登場年不正確";
     if (["ronin", "join", "indep"].indexOf(o.entry) < 0) return "請選登場方式";
@@ -1866,7 +1867,7 @@ function syncLords() {
       amb: iround(o.amb),
       right: iround(o.right),
       aff: iround(o.aff),
-      skills: [o.skills[0]],
+      skills: o.skills.filter((id, i, arr) => arr.indexOf(id) === i),
       portraitData: o.portraitData || "",
       preset: clamp(iround(o.preset || 0), 0, 7),
       toyotomiType: o.amb >= 70 && o.right <= 40,
@@ -5119,7 +5120,8 @@ function syncLords() {
       amb: 40,
       right: 60,
       aff: 70,
-      skill: "mouju",
+      skills: ["mouju"],
+      skillFocus: "mouju",
       appearYear: 1555,
       entry: "ronin",
       entryHouse: "shimazu",
@@ -6466,10 +6468,10 @@ function syncLords() {
     const d = ui.draft || defaultDraft();
     ui.draft = d;
     const skills = Object.values(D.SKILLS)
-      .filter((sk) => !sk.unique)
-      .map((sk) => '<button class="chip' + (d.skill === sk.id ? " on" : "") + '" data-act="skill-pick" data-id="' + sk.id + '">' + esc(sk.name) + "</button>")
+      .map((sk) => '<button class="chip' + (d.skills.indexOf(sk.id) >= 0 ? " on" : "") + '" data-act="skill-pick" data-id="' + sk.id + '" aria-pressed="' + (d.skills.indexOf(sk.id) >= 0) + '">' + esc(sk.name) + "</button>")
       .join("");
-    const skill = D.SKILLS[d.skill];
+    const skillTotal = Object.keys(D.SKILLS).length;
+    const skill = D.SKILLS[d.skillFocus && d.skills.indexOf(d.skillFocus) >= 0 ? d.skillFocus : d.skills[0]];
     const previewG = {
       id: "preview",
       name: d.name || "新武將",
@@ -6539,6 +6541,7 @@ function syncLords() {
       '" placeholder="例如：黑田松"></div>' +
       "<h3>表裡能力</h3>" +
       sliders +
+      '<div class="row-actions" style="margin-bottom:12px"><button class="btn" data-act="stats-max">四大能力 100</button></div>' +
       '<div class="seg"><button class="chip' +
       (ui.quiz ? "" : " on") +
       '" data-act="create-mode" data-mode="free">直接設定隱藏值</button><button class="chip' +
@@ -6546,11 +6549,15 @@ function syncLords() {
       '" data-act="create-mode" data-mode="quiz">改用短問</button></div>' +
       hidden +
       slider("aff", "相性", d.aff, 0, 150) +
-      "<h3>特技</h3><p>" +
-      esc(skill ? skill.desc : "") +
-      '</p><div class="seg">' +
+      "<h3>特技（可複選，已選 " +
+      d.skills.length +
+      "／" +
+      skillTotal +
+      "）</h3><p>" +
+      esc(skill ? skill.name + "：" + skill.desc : "") +
+      '</p><div class="seg skill-seg">' +
       skills +
-      "</div><h3>登場</h3><div class=\"row-actions\"><button class=\"btn\" data-act=\"year-dec\">－</button><span>登場年 " +
+      '</div><div class="row-actions"><button class="btn" data-act="skill-all">全技能</button><button class="btn" data-act="skill-clear">只留一項</button></div><h3>登場</h3><div class="row-actions"><button class="btn" data-act="year-dec">－</button><span>登場年 ' +
       d.appearYear +
       "</span><button class=\"btn\" data-act=\"year-inc\">＋</button></div>" +
       '<div class="seg"><button class="chip' +
@@ -7275,7 +7282,38 @@ function syncLords() {
     }
     if (act === "skill-pick") {
       readName();
-      ui.draft.skill = el.dataset.id;
+      const id = el.dataset.id;
+      const list = ui.draft.skills || [];
+      const at = list.indexOf(id);
+      if (at >= 0) {
+        if (list.length <= 1) {
+          toast("至少要有一項特技");
+          return;
+        }
+        list.splice(at, 1);
+        ui.draft.skillFocus = list[0];
+      } else {
+        list.push(id);
+        ui.draft.skillFocus = id;
+      }
+      ui.draft.skills = list;
+      render();
+      return;
+    }
+    if (act === "stats-max") {
+      readName();
+      ["lea", "val", "int", "pol"].forEach((k) => {
+        ui.draft[k] = 100;
+      });
+      render();
+      toast("統率、武勇、智謀、政務已設為 100");
+      return;
+    }
+    if (act === "skill-all" || act === "skill-clear") {
+      readName();
+      if (act === "skill-all") ui.draft.skills = Object.keys(D.SKILLS);
+      else ui.draft.skills = [ui.draft.skillFocus && ui.draft.skills.indexOf(ui.draft.skillFocus) >= 0 ? ui.draft.skillFocus : ui.draft.skills[0]];
+      ui.draft.skillFocus = ui.draft.skills[0];
       render();
       return;
     }
@@ -7334,6 +7372,7 @@ function syncLords() {
       ui.quiz = false;
       ui.confirmDel = null;
       ui.editing = g.id;
+      const legacySkills = (g.skills || []).filter((id, i, arr) => D.SKILLS[id] && arr.indexOf(id) === i);
       ui.draft = {
         name: g.name,
         lea: g.lea,
@@ -7343,7 +7382,8 @@ function syncLords() {
         amb: g.amb,
         right: g.right,
         aff: g.aff,
-        skill: (g.skills && g.skills[0]) || "mouju",
+        skills: legacySkills.length ? legacySkills : ["mouju"],
+        skillFocus: legacySkills[0] || "mouju",
         appearYear: g.appearYear,
         entry: g.entry || "ronin",
         entryHouse: g.entryHouse || "shimazu",
@@ -7609,7 +7649,7 @@ function syncLords() {
       amb: hidden.amb,
       right: hidden.right,
       aff: d.aff,
-      skills: [d.skill],
+      skills: (d.skills || []).slice(),
       appearYear: d.appearYear,
       entry: d.entry,
       entryHouse: d.entryHouse,
