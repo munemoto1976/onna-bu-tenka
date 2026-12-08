@@ -466,6 +466,22 @@ h1.brand {
 .cell .who { font-size: 15px; font-weight: 700; line-height: 1.1; }
 .cell .mh { width: 80%; height: 5px; background: rgba(0,0,0,0.15); margin-top: 3px; }
 .cell .mh i { display: block; height: 100%; background: var(--good); }
+
+/* v15 地形圖案 */
+.cell .terr { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0.62; overflow: hidden; }
+.cell .terr svg { width: 100%; height: 100%; display: block; }
+.cell > .who, .cell > .gun-tag, .cell > .mh { position: relative; z-index: 1; }
+.cell > .who { text-shadow: 0 0 3px rgba(247,237,216,0.95), 0 0 2px rgba(247,237,216,0.95); }
+.cell > .gun-tag { text-shadow: 0 0 3px rgba(247,237,216,0.95); }
+.terrain-legend { margin-top: 8px; border: 1.5px solid rgba(28,20,14,0.5); background: rgba(247,237,216,0.7); padding: 4px 8px; }
+.terrain-legend summary { cursor: pointer; font-weight: 700; font-size: 15px; }
+.terrain-legend .tl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin-top: 6px; }
+.terrain-legend .tl-item { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 1.35; }
+.terrain-legend .tl-swatch { width: 40px; height: 36px; flex: none; position: relative; border: 1.5px solid rgba(28,20,14,0.45); overflow: hidden; }
+.terrain-legend .tl-swatch .terr { opacity: 0.8; }
+.terrain-legend b { font-size: 14px; }
+.terrain-info { margin-top: 8px; padding: 6px 8px; border-left: 4px solid #6b5a2e; background: rgba(28,20,14,0.05); font-size: 14px; line-height: 1.4; }
+.terrain-info b { font-size: 15px; }
 .cell.t-P { background: #ead9b4; }
 .cell.t-F { background: #7d9568; }
 .cell.t-H { background: #c2a67c; }
@@ -5669,6 +5685,41 @@ function syncLords() {
 /* 女武天下 — 畫面。所有文字為繁體中文，操作只靠點按。 */
 (function () {
   const NB = globalThis.NB;
+
+  /* ---- v15 地形圖案與說明（純內嵌 SVG，畫在部隊底下） ---- */
+  const TERRAIN = {
+    P: { name: "平地", pat: "<g stroke=\"#4a3d12\" stroke-width=\"1.7\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M7 22q2-7 6-11M11 22q5-6 11-7M15 22q-1-8 2-12\"/><path d=\"M40 54q2-7 6-11M44 54q5-6 11-7M48 54q-1-8 2-12\"/><path d=\"M26 40q1-4 3-6M29 40q3-3 6-4\"/></g>", move: "1", def: "防禦 ×1.00", gun: "無遮蔽", note: "突擊打平地的敵軍 +8%。" },
+    F: { name: "森林", pat: "<g stroke=\"#16290f\" stroke-width=\"1.6\" stroke-linejoin=\"round\"><path d=\"M16 6 L7 21 H25 Z\" fill=\"#23401f\"/><path d=\"M16 15 L4 34 H28 Z\" fill=\"#23401f\"/><path d=\"M16 34 V43\" stroke-width=\"2.6\"/><path d=\"M48 30 L41 41 H55 Z\" fill=\"#23401f\"/><path d=\"M48 37 L38 52 H58 Z\" fill=\"#23401f\"/><path d=\"M48 52 V59\" stroke-width=\"2.4\"/></g>", move: "2", def: "防禦 ×1.16", gun: "鐵炮傷害 ×0.85", note: "林中易遭火計。" },
+    H: { name: "山丘", pat: "<g stroke=\"#3e2716\" stroke-width=\"1.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M2 58 L22 30 L34 44 L47 24 L63 58 Z\" fill=\"#8f6a44\" fill-opacity=\"0.45\"/><path d=\"M22 30 L18 39 L22 36 L26 40 L29 37 M47 24 L44 32 L47 30 L50 33\"/></g>", move: "2", def: "防禦 ×1.26", gun: "鐵炮傷害 ×0.75", note: "突擊山丘上的敵軍威力 ×0.72。" },
+    R: { name: "河川", pat: "<g stroke=\"#eaf3f9\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M3 12q6-6 12 0t12 0t12 0t12 0t12 0\"/><path d=\"M-3 52q6-6 12 0t12 0t12 0t12 0t12 0t12 0\"/></g><g stroke=\"#1f4a6b\" stroke-width=\"1.4\" stroke-linecap=\"round\" fill=\"none\" opacity=\"0.6\"><path d=\"M14 32q6-5 12 0t12 0t12 0\"/></g>", move: "不可通行（水軍・大隅潮路可涉，耗 2）", def: "防禦 ×0.95", gun: "無遮蔽", note: "近水時水軍傷害提高。" },
+    B: { name: "橋梁", pat: "<g stroke=\"#eaf3f9\" stroke-width=\"2\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M3 9q6-6 12 0t12 0t12 0t12 0t12 0\"/></g><g stroke=\"#3a2414\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path d=\"M0 52 H64\" stroke-width=\"4.5\"/><path d=\"M0 46 H64\" stroke-width=\"1.4\"/><path d=\"M8 46 V52 M22 46 V52 M36 46 V52 M50 46 V52\" stroke-width=\"1.6\"/><path d=\"M14 54 V63 M32 54 V64 M50 54 V63\" fill=\"none\" stroke-width=\"2.4\"/></g>", move: "2", def: "防禦 ×0.90", gun: "無遮蔽", note: "跨河的唯一通路；守橋不利。" },
+  };
+  const TERRAIN_ORDER = ["P", "F", "H", "R", "B"];
+  function terrainOf(t) {
+    return TERRAIN[t] || TERRAIN.P;
+  }
+  function terrainSVG(t) {
+    return '<span class="terr" data-terr="' + (TERRAIN[t] ? t : "P") + '" aria-hidden="true"><svg viewBox="0 0 64 64" preserveAspectRatio="none">' + terrainOf(t).pat + "</svg></span>";
+  }
+  function terrainLine(t) {
+    const T = terrainOf(t);
+    return "<b>" + T.name + "</b>　移動 " + T.move + "　" + T.def + "　" + T.gun + (T.note ? "。" + T.note : "");
+  }
+  function terrainInspectHTML(b) {
+    const tc = ui.terrainCell;
+    if (!tc || tc.col < 0 || tc.row < 0 || tc.col >= b.w || tc.row >= b.h) return "";
+    const tile = b.tiles[tc.row * b.w + tc.col];
+    const u = b.units.find((x) => !x.routed && x.troops > 0 && x.col === tc.col && x.row === tc.row);
+    const g = u ? S().generals[u.generalId] : null;
+    return '<div class="terrain-info" data-terrain-info="' + (tile ? tile.t : "P") + '">格子（' + (tc.col + 1) + "，" + (tc.row + 1) + "）：" + terrainLine(tile ? tile.t : "P") + (g ? "<br>此格部隊：" + esc(g.name) : "") + "</div>";
+  }
+  function terrainLegendHTML() {
+    const items = TERRAIN_ORDER.map((k) => {
+      const T = TERRAIN[k];
+      return '<div class="tl-item" data-terr-legend="' + k + '"><span class="tl-swatch cell t-' + k + '">' + terrainSVG(k) + "</span><span><b>" + T.name + "</b><br>移動 " + T.move + "<br>" + T.def + "・" + T.gun + "</span></div>";
+    }).join("");
+    return '<details class="terrain-legend"' + (ui.legendOpen ? " open" : "") + '><summary data-act="legend-toggle">地形圖例</summary><div class="tl-grid">' + items + "</div></details>";
+  }
   const D = globalThis.NBDATA;
   const ui = {
     screen: "title",
@@ -5681,6 +5732,8 @@ function syncLords() {
     tut: 0,
     deployUid: null,
     battleMode: null,
+    legendOpen: true,
+    terrainCell: null,
     draft: null,
     quiz: false,
     answers: [0, 0, 0],
@@ -7120,7 +7173,7 @@ function syncLords() {
         const bar = u ? '<div class="mh"><i style="width:' + clamp(u.morale, 0, 100) + '%"></i></div>' : "";
         const gunTag = u && NB.gunsOf(u) > 0 ? '<span class="gun-tag">炮' + Math.min(NB.gunsOf(u), u.troops) + "</span>" : "";
         if (u && ui.battleMode === "volley" && active && volleyCellOk(b, active, u)) cls.push("vtarget");
-        cells.push('<button class="' + cls.join(" ") + '" data-act="cell" data-col="' + c + '" data-row="' + r + '"><span class="who">' + who + "</span>" + gunTag + bar + "</button>");
+        cells.push('<button class="' + cls.join(" ") + '" data-act="cell" data-col="' + c + '" data-row="' + r + '" title="' + terrainOf(tile.t).name + '">' + terrainSVG(tile.t) + '<span class="who">' + who + "</span>" + gunTag + bar + "</button>");
       }
     }
     let sideHTML = "";
@@ -7164,6 +7217,8 @@ function syncLords() {
           esc((D.FORMATIONS.find((f) => f.id === active.formation) || {}).name || "") +
           "　鐵炮 " +
           Math.min(NB.gunsOf(active), active.troops) +
+          "<br>所在地形：" +
+          (function () { const t = b.tiles[active.row * b.w + active.col]; return active.col >= 0 && t ? terrainLine(t.t) : "—"; })() +
           "</p>"
         : "<p>整頓中。</p>";
       const cmds = mineTurn
@@ -7193,6 +7248,8 @@ function syncLords() {
       cells.join("") +
       '</div></div><aside class="battle-side" data-scroll="battle-side">' +
       sideHTML +
+      terrainInspectHTML(b) +
+      terrainLegendHTML() +
       log +
       "</aside></div></div>"
     );
@@ -8393,9 +8450,10 @@ function syncLords() {
   function onCell(col, row) {
     const b = S().pending && S().pending.battle;
     if (!b) return;
+    ui.terrainCell = { col: col, row: row };
     if (b.phase === "deploy") {
       if (!ui.deployUid) {
-        toast("請先點選部隊");
+        render();
         return;
       }
       const res = NB.battlePlace(ui.deployUid, col, row);
@@ -8407,7 +8465,7 @@ function syncLords() {
     const active = b.units.find((u) => u.uid === b.activeUid);
     if (!active || active.side !== NB.humanSideOf()) return;
     if (!ui.battleMode) {
-      toast("請先選命令");
+      render();
       return;
     }
     if (ui.battleMode === "volley" && Math.min(NB.gunsOf(active), active.troops) <= 0) {
@@ -8425,7 +8483,7 @@ function syncLords() {
     }
     const target = b.units.find((u) => !u.routed && u.troops > 0 && u.col === col && u.row === row);
     if (!target) {
-      toast("請點敵軍所在的格子");
+      render();
       return;
     }
     const res = NB.battleAct({ type: ui.battleMode, target: target.uid });
@@ -8724,6 +8782,10 @@ function syncLords() {
       requestAnimationFrame(keepAnchor);
     });
     app.addEventListener("click", onClick);
+    app.addEventListener("toggle", (e) => {
+      const d = e.target;
+      if (d && d.classList && d.classList.contains("terrain-legend")) ui.legendOpen = d.open;
+    }, true);
     app.addEventListener("input", onInput);
     app.addEventListener("change", onChange);
     app.addEventListener("pointerdown", onSweepDown);
