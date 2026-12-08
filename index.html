@@ -479,6 +479,11 @@ h1.brand {
 .custom-tools { align-items: center; }
 .custom-count { font-weight: 700; }
 .custom-batch { margin: 8px 0 12px; padding: 8px 10px; border: 1.5px solid rgba(28,20,14,0.5); background: rgba(247,237,216,0.7); }
+.cb-subhead { font-weight: 700; margin-top: 8px; border-top: 1px dashed rgba(28,20,14,0.3); padding-top: 6px; }
+.cb-confirm { margin-top: 8px; padding: 8px 10px; border: 2px solid var(--seal); background: #fff8ea; }
+.cb-confirm h4 { margin: 2px 0 4px; }
+.cb-confirm ul { margin: 4px 0; padding-left: 20px; }
+.cb-skills .skill-group-head { min-height: 44px; }
 .custom-batch h4 { margin: 2px 0 4px; font-size: 18px; }
 .cb-hint { margin: 4px 0; font-size: 14px; }
 .cb-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0; }
@@ -2084,11 +2089,14 @@ function syncLords() {
     if (!patched.ok) return { ok: true, general: item, warning: patched.error };
     return { ok: true, general: item };
   }
+  function k_skills_empty(m) {
+    return !Array.isArray(m.skills) || !m.skills.length;
+  }
   /* v16：批次修改已登錄武將的登場年／登場方式／所屬。changes 只含有勾選的欄位；全部驗證通過才寫入。 */
   function batchUpdateCustom(ids, changes) {
     if (!Array.isArray(ids) || !ids.length) return { ok: false, error: "請先勾選武將" };
     changes = changes || {};
-    const keys = ["appearYear", "entry", "entryHouse", "entryCastle"].filter((k) => Object.prototype.hasOwnProperty.call(changes, k));
+    const keys = ["appearYear", "entry", "entryHouse", "entryCastle", "lea", "val", "int", "pol", "skills"].filter((k) => Object.prototype.hasOwnProperty.call(changes, k));
     if (!keys.length) return { ok: false, error: "請至少勾選一個要修改的欄位" };
     if (keys.indexOf("appearYear") >= 0) {
       const y = Number(changes.appearYear);
@@ -2097,6 +2105,18 @@ function syncLords() {
     if (keys.indexOf("entry") >= 0 && ["ronin", "join", "indep"].indexOf(changes.entry) < 0) return { ok: false, error: "請選登場方式" };
     if (keys.indexOf("entryHouse") >= 0 && !D.HOUSES.some((h) => h.id === changes.entryHouse)) return { ok: false, error: "請選仕官的家" };
     if (keys.indexOf("entryCastle") >= 0 && !D.CASTLES.some((c) => c.id === changes.entryCastle)) return { ok: false, error: "請選獨立的城" };
+    const statName = { lea: "統率", val: "武勇", int: "智謀", pol: "政務" };
+    for (const k of ["lea", "val", "int", "pol"]) {
+      if (keys.indexOf(k) < 0) continue;
+      const n = Number(changes[k]);
+      if (!(n >= 1 && n <= 100) || Math.floor(n) !== n) return { ok: false, error: statName[k] + "須介於 1 到 100" };
+    }
+    const skillMode = changes.skillMode || "replace";
+    if (keys.indexOf("skills") >= 0) {
+      if (["replace", "add", "remove"].indexOf(skillMode) < 0) return { ok: false, error: "特技修改方式不正確" };
+      if (!Array.isArray(changes.skills) || !changes.skills.every((id) => D.SKILLS[id])) return { ok: false, error: "特技不正確" };
+      if (skillMode !== "remove" && !changes.skills.length) return { ok: false, error: "請至少選一項特技" };
+    }
     const list = listCustom();
     const next = [];
     for (let i = 0; i < ids.length; i++) {
@@ -2104,14 +2124,23 @@ function syncLords() {
       if (!cur) return { ok: false, error: "找不到這位武將" };
       const merged = Object.assign({}, cur, { skills: (cur.skills || []).slice() });
       keys.forEach((k) => {
-        merged[k] = k === "appearYear" ? iround(Number(changes[k])) : changes[k];
+        if (k === "skills") {
+          const chosen = changes.skills.filter((id, ix, arr) => arr.indexOf(id) === ix);
+          const own = (merged.skills || []).slice();
+          if (skillMode === "add") merged.skills = own.concat(chosen.filter((id) => own.indexOf(id) < 0));
+          else if (skillMode === "remove") merged.skills = own.filter((id) => chosen.indexOf(id) < 0);
+          else merged.skills = chosen.slice();
+          return;
+        }
+        merged[k] = k === "appearYear" || statName[k] ? iround(Number(changes[k])) : changes[k];
       });
       if (merged.entry === "join" && !D.HOUSES.some((h) => h.id === merged.entryHouse)) merged.entryHouse = "shimazu";
       if (merged.entry === "indep" && !D.CASTLES.some((c) => c.id === merged.entryCastle)) merged.entryCastle = "kagoshima";
       const err = validateCustom(merged);
-      if (err) return { ok: false, error: cur.name + "：" + err };
+      if (err) return { ok: false, error: cur.name + "：" + err + (skillMode === "remove" && k_skills_empty(merged) ? "（移除後會沒有特技）" : "") };
       next.push({ id: cur.id, item: normalizeCustom(merged, cur.id) });
     }
+    if (changes.dryRun) return { ok: true, count: next.length, items: next.map((n) => n.item) };
     next.forEach((n) => {
       const at = list.findIndex((g) => g.id === n.id);
       list[at] = n.item;
@@ -7393,8 +7422,74 @@ function syncLords() {
     return s;
   }
   function cbatch() {
-    if (!ui.cbatch) ui.cbatch = { yearOn: false, year: 1555, entryOn: false, entry: "ronin", houseOn: false, house: "shimazu", castleOn: false, castle: "kagoshima" };
+    if (!ui.cbatch) ui.cbatch = { yearOn: false, year: 1555, entryOn: false, entry: "ronin", houseOn: false, house: "shimazu", castleOn: false, castle: "kagoshima", leaOn: false, lea: 60, valOn: false, val: 60, intOn: false, int: 60, polOn: false, pol: 60, skillsOn: false, skills: ["mouju"], skillMode: "replace" };
     return ui.cbatch;
+  }
+  function skillGroupDefs() {
+    const groups = [];
+    const map = {};
+    const add = (key, title) => {
+      map[key] = { key: key, title: title, list: [] };
+      groups.push(map[key]);
+    };
+    add("common", "通用特技");
+    add("legacy", "島津四姊妹專屬");
+    D.HOUSES.forEach((h) => add("h-" + h.id, h.name + "家武將專屬"));
+    add("h-ronin", "浪人專屬");
+    Object.values(D.SKILLS).forEach((sk) => {
+      let key = "common";
+      if (sk.unique) {
+        const own = sk.owner ? D.GENERALS.find((x) => x.id === sk.owner) : null;
+        key = !own ? "legacy" : own.house && map["h-" + own.house] ? "h-" + own.house : "h-ronin";
+      }
+      map[key].list.push(sk);
+    });
+    return groups.filter((g) => g.list.length);
+  }
+  const STAT_LABEL = { lea: "統率", val: "武勇", int: "智謀", pol: "政務" };
+  function cbChanges() {
+    const b = cbatch();
+    const inp = document.querySelector('[data-field="cb-year"]');
+    if (inp) b.year = Math.round(Number(inp.value) || 0);
+    ["lea", "val", "int", "pol"].forEach((k) => {
+      const e = document.querySelector('[data-field="cb-stat-' + k + '"]');
+      if (e) b[k] = Math.round(Number(e.value) || 0);
+    });
+    const changes = {};
+    if (b.yearOn) changes.appearYear = b.year;
+    if (b.entryOn) changes.entry = b.entry;
+    if (b.houseOn) changes.entryHouse = b.house;
+    if (b.castleOn) changes.entryCastle = b.castle;
+    ["lea", "val", "int", "pol"].forEach((k) => {
+      if (b[k + "On"]) changes[k] = b[k];
+    });
+    if (b.skillsOn) {
+      changes.skills = (b.skills || []).slice();
+      changes.skillMode = b.skillMode || "replace";
+    }
+    return changes;
+  }
+  function cbSummaryLines(changes) {
+    const lines = [];
+    if ("appearYear" in changes) lines.push("登場年 → " + changes.appearYear + " 年（只影響新對局）");
+    if ("entry" in changes) lines.push("登場方式 → " + ({ ronin: "浪人", join: "仕官", indep: "獨立大名" })[changes.entry] + "（只影響新對局）");
+    if ("entryHouse" in changes) {
+      const h = D.HOUSES.find((x) => x.id === changes.entryHouse);
+      lines.push("仕官的家 → " + (h ? h.name : "") + "（只影響新對局）");
+    }
+    if ("entryCastle" in changes) {
+      const c = D.CASTLES.find((x) => x.id === changes.entryCastle);
+      lines.push("獨立的城 → " + (c ? c.name : "") + "（只影響新對局）");
+    }
+    ["lea", "val", "int", "pol"].forEach((k) => {
+      if (k in changes) lines.push(STAT_LABEL[k] + " → " + changes[k] + "（進行中的對局與存檔也會更新）");
+    });
+    if ("skills" in changes) {
+      const mode = { replace: "取代為", add: "加入", remove: "移除" }[changes.skillMode || "replace"];
+      const names = changes.skills.map((id) => (D.SKILLS[id] ? D.SKILLS[id].name : id));
+      lines.push("特技 → " + mode + " " + names.length + " 項" + (names.length ? "：" + names.slice(0, 8).join("、") + (names.length > 8 ? " 等" : "") : "") + "（進行中的對局與存檔也會更新）");
+    }
+    return lines;
   }
   function customBatchHTML() {
     const b = cbatch();
@@ -7409,8 +7504,26 @@ function syncLords() {
       '<div class="cb-field">' + cb("entryOn", "登場方式") + '<div class="seg">' + entries + "</div></div>" +
       '<div class="cb-field">' + cb("houseOn", "仕官的家") + '<div class="seg">' + houses + "</div></div>" +
       '<div class="cb-field">' + cb("castleOn", "獨立的城") + '<div class="seg">' + castles + "</div></div>" +
+      '<div class="cb-stats"><div class="cb-subhead">能力</div>' +
+      ["lea", "val", "int", "pol"].map((k) => '<div class="cb-field">' + cb(k + "On", STAT_LABEL[k]) + '<span class="cb-year"><button class="btn" data-act="cb-stat" data-k="' + k + '" data-d="-1"' + (b[k + "On"] ? "" : " disabled") + '>－</button><input type="number" inputmode="numeric" min="1" max="100" data-field="cb-stat-' + k + '" value="' + b[k] + '"' + (b[k + "On"] ? "" : " disabled") + '><button class="btn" data-act="cb-stat" data-k="' + k + '" data-d="1"' + (b[k + "On"] ? "" : " disabled") + '>＋</button></span></div>').join("") +
+      '<div class="row-actions"><button class="btn" data-act="cb-stats-max">四大能力100</button></div></div>' +
+      (function () {
+        ui.cbSkillOpen = ui.cbSkillOpen || {};
+        const groups = skillGroupDefs().map((gr) => {
+          const open = ui.cbSkillOpen[gr.key] != null ? ui.cbSkillOpen[gr.key] : gr.key === "common";
+          const picked = gr.list.filter((sk) => b.skills.indexOf(sk.id) >= 0).length;
+          const chips = gr.list.map((sk) => '<button class="chip' + (b.skills.indexOf(sk.id) >= 0 ? " on" : "") + '" data-act="cb-skill" data-id="' + sk.id + '"' + (b.skillsOn ? "" : " disabled") + ">" + esc(sk.name) + "</button>").join("");
+          return '<div class="skill-group"><button class="skill-group-head' + (open ? " open" : "") + '" data-act="cb-skill-group" data-group="' + gr.key + '" aria-expanded="' + open + '">' + (open ? "▾ " : "▸ ") + esc(gr.title) + "　" + picked + "／" + gr.list.length + "</button>" + (open ? '<div class="seg skill-seg">' + chips + "</div>" : "") + "</div>";
+        }).join("");
+        const modes = [["replace", "取代"], ["add", "加入"], ["remove", "移除"]].map((m) => '<button class="chip' + (b.skillMode === m[0] ? " on" : "") + '" data-act="cb-skill-mode" data-mode="' + m[0] + '"' + (b.skillsOn ? "" : " disabled") + ">" + m[1] + "</button>").join("");
+        return '<div class="cb-skills"><div class="cb-field">' + cb("skillsOn", "特技（已選 " + b.skills.length + " 項）") + '<span class="seg">' + modes + "</span></div>" +
+          '<div class="skill-groups">' + groups + '</div><div class="row-actions"><button class="btn" data-act="cb-skill-all"' + (b.skillsOn ? "" : " disabled") + ">全技能</button></div></div>";
+      })() +
       '<p class="cb-hint">設為仕官卻沒指定家時，沿用原本的家，原本沒有就用島津；設為獨立大名卻沒指定城時，沿用原本的城，原本沒有就用鹿兒島。登場與所屬的變更在新開的對局才生效。</p>' +
-      '<div class="row-actions"><button class="btn primary" data-act="cb-apply">套用到已選 ' + n + " 人</button></div></div>"
+      (ui.cbConfirm
+        ? '<div class="cb-confirm"><h4>確認批次修改</h4><p>對象 ' + ui.cbConfirm.ids.length + " 人：" + esc(ui.cbConfirm.names.join("、")) + "</p><ul>" + ui.cbConfirm.lines.map((l) => "<li>" + esc(l) + "</li>").join("") + '</ul><div class="row-actions"><button class="btn primary" data-act="cb-confirm">確定套用</button><button class="btn" data-act="cb-cancel">取消</button></div></div>'
+        : '<div class="row-actions"><button class="btn primary" data-act="cb-apply">套用到已選 ' + n + " 人</button></div>") +
+      "</div>"
     );
   }
   function createHTML() {
@@ -8430,12 +8543,14 @@ function syncLords() {
       return;
     }
     if (act === "custom-all" || act === "custom-none") {
+      ui.cbConfirm = null;
       readName();
       ui.customPick = act === "custom-all" ? NB.listCustom().map((g) => g.id) : [];
       render();
       return;
     }
     if (act === "cb-year") {
+      ui.cbConfirm = null;
       readName();
       const b = cbatch();
       b.year = clamp(b.year + Number(el.dataset.d), 1550, 1620);
@@ -8443,38 +8558,115 @@ function syncLords() {
       return;
     }
     if (act === "cb-entry") {
+      ui.cbConfirm = null;
       readName();
       cbatch().entry = el.dataset.entry;
       render();
       return;
     }
     if (act === "cb-house") {
+      ui.cbConfirm = null;
       readName();
       cbatch().house = el.dataset.id;
       render();
       return;
     }
     if (act === "cb-castle") {
+      ui.cbConfirm = null;
       readName();
       cbatch().castle = el.dataset.id;
       render();
       return;
     }
-    if (act === "cb-apply") {
+    if (act === "cb-stat") {
+      ui.cbConfirm = null;
       readName();
       const b = cbatch();
-      const inp = document.querySelector('[data-field="cb-year"]');
-      if (inp) b.year = Math.round(Number(inp.value) || 0);
-      const changes = {};
-      if (b.yearOn) changes.appearYear = b.year;
-      if (b.entryOn) changes.entry = b.entry;
-      if (b.houseOn) changes.entryHouse = b.house;
-      if (b.castleOn) changes.entryCastle = b.castle;
+      const k = el.dataset.k;
+      b[k] = clamp(b[k] + Number(el.dataset.d), 1, 100);
+      render();
+      return;
+    }
+    if (act === "cb-stats-max") {
+      ui.cbConfirm = null;
+      readName();
+      const b = cbatch();
+      ["lea", "val", "int", "pol"].forEach((k) => {
+        b[k] = 100;
+        b[k + "On"] = true;
+      });
+      render();
+      toast("統率、武勇、智謀、政務已設為 100，並勾選為要修改");
+      return;
+    }
+    if (act === "cb-skill-group") {
+      readName();
+      const key = el.dataset.group;
+      ui.cbSkillOpen = ui.cbSkillOpen || {};
+      const cur = ui.cbSkillOpen[key];
+      ui.cbSkillOpen[key] = cur == null ? key !== "common" : !cur;
+      render();
+      return;
+    }
+    if (act === "cb-skill") {
+      ui.cbConfirm = null;
+      readName();
+      const b = cbatch();
+      const id = el.dataset.id;
+      const at = b.skills.indexOf(id);
+      if (at >= 0) b.skills.splice(at, 1);
+      else b.skills.push(id);
+      render();
+      return;
+    }
+    if (act === "cb-skill-all") {
+      ui.cbConfirm = null;
+      readName();
+      const b = cbatch();
+      b.skills = Object.keys(D.SKILLS);
+      b.skillsOn = true;
+      render();
+      return;
+    }
+    if (act === "cb-skill-mode") {
+      ui.cbConfirm = null;
+      readName();
+      cbatch().skillMode = el.dataset.mode;
+      render();
+      return;
+    }
+    if (act === "cb-apply") {
+      readName();
+      const changes = cbChanges();
       const ids = (ui.customPick || []).slice();
-      const res = NB.batchUpdateCustom(ids, changes);
+      const dry = NB.batchUpdateCustom(ids, Object.assign({}, changes, { dryRun: true }));
+      if (!dry.ok) {
+        toast(dry.error);
+        ui.cbConfirm = null;
+      } else {
+        const list = NB.listCustom();
+        ui.cbConfirm = { ids: ids, changes: changes, names: ids.map((id) => (list.find((g) => g.id === id) || {}).name || id), lines: cbSummaryLines(changes) };
+      }
+      render();
+      if (ui.cbConfirm) {
+        const box = document.querySelector(".cb-confirm");
+        if (box && box.scrollIntoView) box.scrollIntoView({ block: "nearest" });
+      }
+      return;
+    }
+    if (act === "cb-cancel") {
+      ui.cbConfirm = null;
+      render();
+      return;
+    }
+    if (act === "cb-confirm") {
+      const c = ui.cbConfirm;
+      if (!c) return;
+      const res = NB.batchUpdateCustom(c.ids, c.changes);
+      ui.cbConfirm = null;
       if (!res.ok) toast(res.error);
       else {
-        toast("已批次修改 " + res.count + " 人。登場與所屬在新開的對局生效。" + (res.warning ? "（" + res.warning + "）" : ""));
+        toast("已批次修改 " + res.count + " 人。能力與特技會更新進行中的對局與存檔；登場與所屬在新開的對局生效。" + (res.warning ? "（" + res.warning + "）" : ""));
         ui.customPick = [];
       }
       render();
@@ -8671,9 +8863,11 @@ function syncLords() {
     }
     if (t.dataset && t.dataset.field === "name" && ui.draft) ui.draft.name = t.value;
     if (t.dataset && t.dataset.field === "cb-year") cbatch().year = Math.round(Number(t.value) || 0);
+    if (t.dataset && t.dataset.field && t.dataset.field.indexOf("cb-stat-") === 0) cbatch()[t.dataset.field.slice(8)] = Math.round(Number(t.value) || 0);
   }
   function onChange(e) {
     const t = e.target;
+    if (t && t.dataset && ((t.dataset.act === "custom-pick") || t.dataset.act === "cb-on")) ui.cbConfirm = null;
     if (t && t.dataset && t.dataset.act === "custom-pick") {
       const ids = ui.customPick || [];
       const at = ids.indexOf(t.dataset.id);
