@@ -2103,7 +2103,7 @@ function syncLords() {
       if (!(y >= 1550 && y <= 1620) || Math.floor(y) !== y) return { ok: false, error: "登場年須介於 1550 到 1620" };
     }
     if (keys.indexOf("entry") >= 0 && ["ronin", "join", "indep"].indexOf(changes.entry) < 0) return { ok: false, error: "請選登場方式" };
-    if (keys.indexOf("entryHouse") >= 0 && !D.HOUSES.some((h) => h.id === changes.entryHouse)) return { ok: false, error: "請選仕官的家" };
+    if (keys.indexOf("entryHouse") >= 0 && !isJoinHouseId(changes.entryHouse)) return { ok: false, error: "請選仕官的家" };
     if (keys.indexOf("entryCastle") >= 0 && !D.CASTLES.some((c) => c.id === changes.entryCastle)) return { ok: false, error: "請選獨立的城" };
     const statName = { lea: "統率", val: "武勇", int: "智謀", pol: "政務" };
     for (const k of ["lea", "val", "int", "pol"]) {
@@ -2134,9 +2134,10 @@ function syncLords() {
         }
         merged[k] = k === "appearYear" || statName[k] ? iround(Number(changes[k])) : changes[k];
       });
-      if (merged.entry === "join" && !D.HOUSES.some((h) => h.id === merged.entryHouse)) merged.entryHouse = "shimazu";
+      if (merged.entry === "join" && !isJoinHouseId(merged.entryHouse)) merged.entryHouse = "shimazu";
       if (merged.entry === "indep" && !D.CASTLES.some((c) => c.id === merged.entryCastle)) merged.entryCastle = "kagoshima";
-      const err = validateCustom(merged);
+      let err = validateCustom(merged);
+      if (!err && merged.entry === "join" && merged.entryHouse === "house_" + cur.id) err = "不能仕官給自己";
       if (err) return { ok: false, error: cur.name + "：" + err + (skillMode === "remove" && k_skills_empty(merged) ? "（移除後會沒有特技）" : "") };
       next.push({ id: cur.id, item: normalizeCustom(merged, cur.id) });
     }
@@ -2158,6 +2159,25 @@ function syncLords() {
     const list = listCustom().filter((g) => g.id !== id);
     return writeCustom(list);
   }
+  /* v18：仕官對象可以是原本的家，或已登錄且為獨立大名的自建武將（執行時家 id = house_<該武將id>） */
+  function customIndepByHouseId(hid) {
+    if (typeof hid !== "string" || hid.indexOf("house_") !== 0) return null;
+    const cid = hid.slice(6);
+    return listCustom().find((c) => c.id === cid) || null;
+  }
+  function isJoinHouseId(hid) {
+    if (D.HOUSES.some((h) => h.id === hid)) return true;
+    const c = customIndepByHouseId(hid);
+    return !!(c && c.entry === "indep");
+  }
+  function joinHouseLabel(hid) {
+    const h = D.HOUSES.find((x) => x.id === hid);
+    if (h) return h.name;
+    const c = customIndepByHouseId(hid);
+    if (!c) return "";
+    const castle = D.CASTLES.find((x) => x.id === c.entryCastle);
+    return c.name + "（獨立大名・" + (castle ? castle.name + "城" : "未選城") + "）" + (c.entry === "indep" ? "" : "（已非獨立大名）");
+  }
   function validateCustom(o) {
     if (!o || !o.name || String(o.name).trim().length < 1) return "請填姓名";
     if (String(o.name).trim().length > 12) return "姓名請在十二字以內";
@@ -2172,7 +2192,8 @@ function syncLords() {
     const y = Number(o.appearYear);
     if (!(y >= 1550 && y <= 1620)) return "登場年不正確";
     if (["ronin", "join", "indep"].indexOf(o.entry) < 0) return "請選登場方式";
-    if (o.entry === "join" && !D.HOUSES.some((h) => h.id === o.entryHouse)) return "請選仕官的家";
+    if (o.entry === "join" && !isJoinHouseId(o.entryHouse)) return "請選仕官的家";
+    if (o.entry === "join" && o.id && o.entryHouse === "house_" + o.id) return "不能仕官給自己";
     if (o.entry === "indep" && !D.CASTLES.some((c) => c.id === o.entryCastle)) return "請選獨立的城";
     if (o.portraitData && String(o.portraitData).indexOf("data:image/") !== 0) return "肖像格式無法使用";
     return "";
@@ -2233,31 +2254,79 @@ function syncLords() {
       ronin: false,
     };
   }
+  /* v18：仕官給自建獨立大名的武將
+     - 獨立大名尚未登場 → 先留在 arrivals 等待（即使自己的登場年已到），她自立後同一時間點再仕官。
+     - 獨立大名未能自立（變浪人）或已不在、或其登錄已非獨立大名 → 本人以浪人登場並記錄。 */
+  function indepTargetState(c) {
+    const hid = c.entryHouse;
+    if (typeof hid !== "string" || hid.indexOf("house_") !== 0) return "plain";
+    const cid = hid.slice(6);
+    if (cid === c.id) return "failed";
+    const h = state.houses[hid];
+    if (h && h.alive && castlesOf(hid).length) return "ready";
+    const pending = (state.arrivals || []).find((a) => a.id === cid);
+    if (pending && pending.entry === "indep") return "waiting";
+    return "failed";
+  }
+  function indepTargetName(hid) {
+    const c = customIndepByHouseId(hid);
+    if (c) return c.name;
+    const cid = String(hid || "").slice(6);
+    const g = state.generals[cid];
+    return g ? g.name : "那位獨立大名";
+  }
+  function placeCustomsOrdered(due) {
+    const waiting = [];
+    due.slice().sort((a, b) => (a.entry === "indep" ? 0 : 1) - (b.entry === "indep" ? 0 : 1)).forEach((c) => {
+      if (state.generals[c.id]) return;
+      if (c.entry === "join" && indepTargetState(c) === "waiting") {
+        waiting.push(c);
+        return;
+      }
+      placeCustom(c);
+      if (!(c.silent)) pushLog(c.name + "登場。");
+    });
+    return waiting;
+  }
   function placeAllCustoms(fromQueue) {
     const list = fromQueue ? [] : listCustom();
+    const due = [];
     list.forEach((c) => {
-      if (c.appearYear > state.year) {
-        const copy = JSON.parse(JSON.stringify(c));
-        copy.portraitData = "";
-        state.arrivals.push(copy);
-      } else placeCustom(c);
+      const copy = JSON.parse(JSON.stringify(c));
+      copy.portraitData = "";
+      if (c.appearYear > state.year) state.arrivals.push(copy);
+      else {
+        copy.silent = true;
+        due.push(copy);
+      }
+    });
+    const waiting = placeCustomsOrdered(due);
+    waiting.forEach((c) => {
+      delete c.silent;
+      state.arrivals.push(c);
     });
   }
   function arriveDue() {
+    const due = [];
     const stay = [];
     state.arrivals.forEach((c) => {
-      if (c.appearYear <= state.year) {
-        placeCustom(c);
-        pushLog(c.name + "登場。");
-      } else stay.push(c);
+      if (c.appearYear <= state.year) due.push(c);
+      else stay.push(c);
     });
-    state.arrivals = stay;
+    const waiting = placeCustomsOrdered(due);
+    state.arrivals = stay.concat(waiting);
   }
   function placeCustom(c) {
     if (state.generals[c.id]) return;
     const g = materializeCustom(c);
     state.generals[g.id] = g;
     if (c.entry === "join") {
+      const tstate = indepTargetState(c);
+      if (tstate === "failed") {
+        makeRonin(g, pick(allCastles()).id);
+        pushLog(c.name + "欲仕官的" + indepTargetName(c.entryHouse) + "未能自立或已失去領地，遂以浪人身份遊歷。");
+        return;
+      }
       const h = house(c.entryHouse);
       const home = h && h.alive ? castlesOf(h.id)[0] : null;
       if (!home) {
@@ -5716,6 +5785,9 @@ function syncLords() {
     loadSlot,
     listSaves,
     listCustom,
+    isJoinHouseId,
+    joinHouseLabel,
+    customIndepByHouseId,
     addCustom,
     updateCustom,
     batchUpdateCustom,
@@ -7409,12 +7481,25 @@ function syncLords() {
     );
   }
 
+  function joinHouseOptions(excludeIds, keep) {
+    const ex = excludeIds || [];
+    const opts = D.HOUSES.map((h) => ({ id: h.id, label: h.name }));
+    NB.listCustom().forEach((c) => {
+      if (c.entry === "indep" && ex.indexOf(c.id) < 0) opts.push({ id: "house_" + c.id, label: NB.joinHouseLabel("house_" + c.id) });
+    });
+    /* 目前已選的自建獨立大名若已改成非獨立（或已刪除），仍列出並標示，讓玩家看見再改選 */
+    if (keep && typeof keep === "string" && keep.indexOf("house_") === 0 && !opts.some((o) => o.id === keep) && ex.indexOf(keep.slice(6)) < 0) {
+      const c = NB.customIndepByHouseId(keep);
+      opts.push({ id: keep, label: c ? NB.joinHouseLabel(keep) : "（自建獨立大名已刪除）" });
+    }
+    return opts;
+  }
   function customEntryLabel(g) {
     const e = g.entry;
     let s = "登場 " + g.appearYear + " 年　";
     if (e === "join") {
-      const h = D.HOUSES.find((x) => x.id === g.entryHouse);
-      s += "仕官　所屬：" + (h ? h.name : "（未選）");
+      const lbl = NB.joinHouseLabel(g.entryHouse);
+      s += "仕官　所屬：" + (lbl || "（未選）");
     } else if (e === "indep") {
       const c = D.CASTLES.find((x) => x.id === g.entryCastle);
       s += "獨立大名　所屬：" + (c ? c.name + "城" : "（未選）");
@@ -7474,8 +7559,7 @@ function syncLords() {
     if ("appearYear" in changes) lines.push("登場年 → " + changes.appearYear + " 年（只影響新對局）");
     if ("entry" in changes) lines.push("登場方式 → " + ({ ronin: "浪人", join: "仕官", indep: "獨立大名" })[changes.entry] + "（只影響新對局）");
     if ("entryHouse" in changes) {
-      const h = D.HOUSES.find((x) => x.id === changes.entryHouse);
-      lines.push("仕官的家 → " + (h ? h.name : "") + "（只影響新對局）");
+      lines.push("仕官的家 → " + NB.joinHouseLabel(changes.entryHouse) + "（只影響新對局）");
     }
     if ("entryCastle" in changes) {
       const c = D.CASTLES.find((x) => x.id === changes.entryCastle);
@@ -7495,7 +7579,7 @@ function syncLords() {
     const b = cbatch();
     const n = (ui.customPick || []).length;
     const cb = (k, label) => '<label class="cb-toggle"><input type="checkbox" data-act="cb-on" data-k="' + k + '"' + (b[k] ? " checked" : "") + "><span>" + label + "</span></label>";
-    const houses = D.HOUSES.map((h) => '<button class="chip' + (b.house === h.id ? " on" : "") + '" data-act="cb-house" data-id="' + h.id + '"' + (b.houseOn ? "" : " disabled") + ">" + esc(h.name) + "</button>").join("");
+    const houses = joinHouseOptions(ui.customPick || [], b.house).map((h) => '<button class="chip' + (b.house === h.id ? " on" : "") + '" data-act="cb-house" data-id="' + h.id + '"' + (b.houseOn ? "" : " disabled") + ">" + esc(h.label) + "</button>").join("");
     const castles = D.CASTLES.map((c) => '<button class="chip' + (b.castle === c.id ? " on" : "") + '" data-act="cb-castle" data-id="' + c.id + '"' + (b.castleOn ? "" : " disabled") + ">" + esc(c.name) + "</button>").join("");
     const entries = [["ronin", "浪人"], ["join", "仕官"], ["indep", "獨立大名"]].map((p) => '<button class="chip' + (b.entry === p[0] ? " on" : "") + '" data-act="cb-entry" data-entry="' + p[0] + '"' + (b.entryOn ? "" : " disabled") + ">" + p[1] + "</button>").join("");
     return (
@@ -7595,7 +7679,7 @@ function syncLords() {
           return "<p>問卷結果：野心 " + st.amb + "　義理 " + st.right + "。登錄時會採用這個數字。</p>";
         })()
       : slider("amb", "野心", d.amb, 1, 100) + slider("right", "義理", d.right, 1, 100);
-    const houses = D.HOUSES.map((h) => '<button class="chip' + (d.entryHouse === h.id ? " on" : "") + '" data-act="entry-house" data-id="' + h.id + '">' + esc(h.name) + "</button>").join("");
+    const houses = joinHouseOptions(ui.editing ? [ui.editing] : [], d.entryHouse).map((h) => '<button class="chip' + (d.entryHouse === h.id ? " on" : "") + '" data-act="entry-house" data-id="' + h.id + '">' + esc(h.label) + "</button>").join("");
     const castles = D.CASTLES.map((c) => '<button class="chip' + (d.entryCastle === c.id ? " on" : "") + '" data-act="entry-castle" data-id="' + c.id + '">' + esc(c.name) + "</button>").join("");
     const customList = NB.listCustom();
     const picked = (ui.customPick || []).filter((id) => customList.some((g) => g.id === id));
@@ -8968,6 +9052,7 @@ function syncLords() {
       portraitData: d.portraitData,
     };
     const editing = ui.editing;
+    if (editing) payload.id = editing;
     const res = editing ? NB.updateCustom(editing, payload) : NB.addCustom(payload);
     if (!res.ok) toast(res.error);
     else if (res.warning) toast(res.warning);
