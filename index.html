@@ -592,7 +592,9 @@ details.skill-notes ul { margin: 4px 0; padding-left: 18px; }
   h1.brand { font-size: 48px; }
 }
 
-  </style>
+    .select-sub { margin: 14px 4px 6px; font-size: 17px; }
+  .custom-house-card .custom-house-note { color: #7a3b2e; font-size: 12.5px; }
+</style>
 </head>
 <body>
   <div id="app"></div>
@@ -1930,7 +1932,19 @@ function syncLords() {
     return error;
   }
 
-  function createGame(houseId) {
+  /* v19：選擇家門可選自建獨立大名，傳入 "custom:<id>" */
+  function customPickTarget(houseId) {
+    if (typeof houseId !== "string" || houseId.indexOf("custom:") !== 0) return null;
+    const c = listCustom().find((x) => x.id === houseId.slice(7));
+    if (!c || c.entry !== "indep") return null;
+    if (!D.CASTLES.some((k) => k.id === c.entryCastle)) return null;
+    return c;
+  }
+  function createGame(houseIdArg) {
+    let houseId = houseIdArg;
+    const playerCustom = customPickTarget(houseId);
+    if (playerCustom) houseId = "house_" + playerCustom.id;
+    else if (typeof houseId === "string" && houseId.indexOf("house_") === 0) houseId = "shimazu";
     const houses = {};
     D.HOUSES.forEach((h) => {
       houses[h.id] = {
@@ -1945,7 +1959,7 @@ function syncLords() {
         vassalOf: null,
       };
     });
-    if (!houses[houseId]) houseId = "shimazu";
+    if (!houses[houseId] && !(playerCustom && houseId === "house_" + playerCustom.id)) houseId = "shimazu";
     const castles = {};
     D.CASTLES.forEach((c) => {
       castles[c.id] = {
@@ -2043,8 +2057,21 @@ function syncLords() {
       const lord = castles[id].lordId && generals[castles[id].lordId];
       if (!lord || lord.castleId !== id) appointLord(id);
     });
+    /* v19：玩家選自建獨立大名 → 開局即自立（即使登場年較晚），不套用「玩家最後一城」的浪人規則，資源比照其他玩家家 ×5 */
+    if (playerCustom) {
+      const pc = JSON.parse(JSON.stringify(playerCustom));
+      pc.portraitData = "";
+      pc.silent = true;
+      pc.playerFound = true;
+      placeCustom(pc);
+      const ph = state.houses[houseId];
+      if (ph) {
+        ph.gold *= 5;
+        ph.rice *= 5;
+      }
+    }
     placeAllCustoms(false);
-    pushLog(dateLabel(state.year, state.season) + "，九州群雄割據。妳以" + houses[houseId].name + "家起兵。");
+    pushLog(dateLabel(state.year, state.season) + "，九州群雄割據。妳以" + houses[houseId].name + (playerCustom ? "" : "家") + "起兵。");
     state.logMark = state.log.length;
     return state;
   }
@@ -2292,6 +2319,7 @@ function syncLords() {
     const list = fromQueue ? [] : listCustom();
     const due = [];
     list.forEach((c) => {
+      if (state.generals[c.id]) return; /* v19：玩家自建獨立大名已在開局自立 */
       const copy = JSON.parse(JSON.stringify(c));
       copy.portraitData = "";
       if (c.appearYear > state.year) state.arrivals.push(copy);
@@ -2349,7 +2377,7 @@ function syncLords() {
         return;
       }
       const old = castle.houseId;
-      if (old === state.playerHouse && castlesOf(old).length <= 1) {
+      if (!c.playerFound && old === state.playerHouse && castlesOf(old).length <= 1) {
         makeRonin(g, castle.id);
         pushLog(c.name + "未能從妳最後的城自立，暫作浪人。");
         return;
@@ -6224,8 +6252,44 @@ function syncLords() {
       '<p>預設為島津。任何一家都能玩到統一或滅亡。</p>' +
       '<div class="select-grid">' +
       cards +
-      '</div><div class="row-actions"><button class="btn primary" data-act="start-house">以此家出陣</button></div></div>'
+      '</div>' +
+      customIndepSectionHTML() +
+      '<div class="row-actions"><button class="btn primary" data-act="start-house">以此家出陣</button></div></div>'
     );
+  }
+  /* v19：選擇家門列出已登錄、登場方式為獨立大名的自建武將 */
+  function customIndepSectionHTML() {
+    const list = NB.listCustom();
+    const inds = list.filter((c) => c.entry === "indep");
+    if (!inds.length) return "";
+    const cards = inds
+      .map((c) => {
+        const pid = "custom:" + c.id;
+        const castle = D.CASTLES.find((x) => x.id === c.entryCastle);
+        const followers = list.filter((x) => x.id !== c.id && x.entry === "join" && x.entryHouse === "house_" + c.id).length;
+        const houseName = (c.surname || c.name.slice(0, 2)) + "氏";
+        return (
+          '<button class="house-card custom-house-card' +
+          (ui.housePick === pid ? " on" : "") +
+          '" data-act="pick-house" data-id="' +
+          esc(pid) +
+          '">' +
+          portraitHTML(c, "sm") +
+          "<div><h3>" +
+          esc(houseName) +
+          "</h3><p>獨立大名　" +
+          esc(c.name) +
+          "</p><p>" +
+          esc(castle ? castle.name + "城" : "未選城") +
+          "　登場 " +
+          c.appearYear +
+          " 年　配下 " +
+          followers +
+          " 人</p><p class='custom-house-note'>選此家會在開局即自立</p></div></button>"
+        );
+      })
+      .join("");
+    return '<h3 class="select-sub">自建獨立大名</h3><div class="select-grid custom-select-grid">' + cards + "</div>";
   }
   function helpHTML() {
     const blocks = D.HELP.map((b) => '<section class="help-block"><h3>' + esc(b.h) + "</h3><p>" + esc(b.p) + "</p></section>").join("");
@@ -7783,9 +7847,15 @@ function syncLords() {
   }
 
   function houseLegend() {
-    const bits = D.HOUSES.map(
+    let bits = D.HOUSES.map(
       (h) => '<span><i style="background:' + h.color + '"></i>' + esc(h.name) + "</span>"
     ).join("");
+    const s = S();
+    if (s && s.houses) {
+      Object.values(s.houses).forEach((h) => {
+        if (h && h.alive && h.id.indexOf("house_") === 0) bits += '<span><i style="background:' + h.color + '"></i>' + esc(h.name) + "</span>";
+      });
+    }
     return '<div class="map-legend">' + bits + "</div>";
   }
   function clampMap() {
