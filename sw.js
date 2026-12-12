@@ -1,4 +1,4 @@
-const CACHE = "nb-tenka-flat-v20";
+const CACHE = "nb-tenka-flat-v21";
 const FILES = [
   "./",
   "./index.html",

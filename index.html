@@ -536,6 +536,10 @@ h1.brand {
 .form-grid { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 18px; margin-top: 12px; align-items: start; }
 .slider { margin: 8px 0; }
 .slider label { display: flex; justify-content: space-between; font-size: 17px; }
+.ai-portrait { margin: 6px 0 8px; }
+.ai-title { font-size: 13px; opacity: 0.75; margin-bottom: 4px; }
+.ai-portrait .seg { gap: 6px; }
+.ai-portrait .btn:disabled { opacity: 0.45; }
 .presets { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
 .preset-btn { width: 72px; flex: none; padding: 0; border: 2px solid transparent; background: transparent; }
 .preset-btn.on { border-color: var(--seal); }
@@ -2205,6 +2209,40 @@ function syncLords() {
     const castle = D.CASTLES.find((x) => x.id === c.entryCastle);
     return c.name + "（獨立大名・" + (castle ? castle.name + "城" : "未選城") + "）" + (c.entry === "indep" ? "" : "（已非獨立大名）");
   }
+  /* v21：AI 立繪（portraits-ai/）。四類各 50 張：戰國武將 sg-w、戰國文官 sg-c、三國武將 sk-w、三國文官 sk-c */
+  const PORTRAIT_CATS = [
+    { key: "sg-w", label: "戰國武將" },
+    { key: "sg-c", label: "戰國文官" },
+    { key: "sk-w", label: "三國武將" },
+    { key: "sk-c", label: "三國文官" },
+  ];
+  const PORTRAIT_PER_CAT = 50;
+  function isPortraitRef(r) {
+    return typeof r === "string" && /^(sg|sk)-[wc]-(0[1-9]|[1-4][0-9]|50)$/.test(r);
+  }
+  function portraitRefURL(r) {
+    return isPortraitRef(r) ? "portraits-ai/" + r + ".webp" : "";
+  }
+  function portraitRefIds(cat) {
+    const out = [];
+    for (let i = 1; i <= PORTRAIT_PER_CAT; i++) out.push(cat + "-" + (i < 10 ? "0" : "") + i);
+    return out;
+  }
+  /* 隨機挑一張該類立繪：優先沒被其他已登錄武將用過的；opts.selfId 為正在修改的那位（不算她自己用的）、opts.exclude 為這次不要再抽到的編號（換一張用） */
+  function pickPortraitRef(cat, opts) {
+    if (!PORTRAIT_CATS.some((c) => c.key === cat)) return "";
+    opts = opts || {};
+    const rnd = typeof opts.rng === "function" ? opts.rng : Math.random;
+    const skip = (opts.exclude || []).filter(Boolean);
+    const used = listCustom()
+      .filter((c) => c.id !== opts.selfId && c.portraitRef)
+      .map((c) => c.portraitRef);
+    const all = portraitRefIds(cat);
+    let pool = all.filter((r) => used.indexOf(r) < 0 && skip.indexOf(r) < 0);
+    if (!pool.length) pool = all.filter((r) => skip.indexOf(r) < 0);
+    if (!pool.length) pool = all;
+    return pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))];
+  }
   function validateCustom(o) {
     if (!o || !o.name || String(o.name).trim().length < 1) return "請填姓名";
     if (String(o.name).trim().length > 12) return "姓名請在十二字以內";
@@ -2223,6 +2261,7 @@ function syncLords() {
     if (o.entry === "join" && o.id && o.entryHouse === "house_" + o.id) return "不能仕官給自己";
     if (o.entry === "indep" && !D.CASTLES.some((c) => c.id === o.entryCastle)) return "請選獨立的城";
     if (o.portraitData && String(o.portraitData).indexOf("data:image/") !== 0) return "肖像格式無法使用";
+    if (o.portraitRef && !isPortraitRef(o.portraitRef)) return "AI 立繪編號不正確";
     return "";
   }
   function normalizeCustom(o, keepId) {
@@ -2240,6 +2279,8 @@ function syncLords() {
       aff: iround(o.aff),
       skills: o.skills.filter((id, i, arr) => arr.indexOf(id) === i),
       portraitData: o.portraitData || "",
+      /* v21：AI 立繪只存編號（例如 sg-w-03），圖檔在 portraits-ai/；自己上傳的相片仍存在 portraitData，兩者擇一 */
+      portraitRef: !o.portraitData && isPortraitRef(o.portraitRef) ? o.portraitRef : "",
       preset: clamp(iround(o.preset || 0), 0, 7),
       toyotomiType: o.amb >= 70 && o.right <= 40,
       appearYear: iround(o.appearYear),
@@ -5694,12 +5735,14 @@ function syncLords() {
   function portraitOf(g) {
     if (!g) return "";
     if (g.portraitData) return g.portraitData;
+    if (g.portraitRef) return portraitRefURL(g.portraitRef);
     const found = customById ? customById[g.id] : null;
     if (found && found.portraitData) return found.portraitData;
+    if (found && found.portraitRef) return portraitRefURL(found.portraitRef);
     if (!g.custom) return "";
     const list = listCustom();
     const c = list.find((x) => x.id === g.id);
-    return (c && c.portraitData) || "";
+    return (c && (c.portraitData || portraitRefURL(c.portraitRef))) || "";
   }
   function storageUsage() {
     const count = listCustom().length;
@@ -5862,6 +5905,12 @@ function syncLords() {
     deleteCustom,
     writeCustomList: writeCustom,
     portraitOf,
+    PORTRAIT_CATS,
+    isPortraitRef,
+    portraitRefURL,
+    portraitRefIds,
+    PORTRAIT_PER_CAT,
+    pickPortraitRef,
     storageUsage,
     takeStorageError,
     initStorage: NBStorage.init,
@@ -6135,6 +6184,8 @@ function syncLords() {
       entryCastle: "kagoshima",
       preset: 0,
       portraitData: "",
+      portraitRef: "",
+      portraitCat: "",
     };
   }
   function quizStats() {
@@ -7758,10 +7809,11 @@ function syncLords() {
       name: d.name || "新武將",
       preset: d.preset,
       portraitData: d.portraitData,
+      portraitRef: d.portraitRef,
       houseId: d.entry === "join" ? d.entryHouse : d.entry === "indep" ? "" : "",
     };
     const presets = [0, 1, 2, 3, 4, 5, 6, 7]
-      .map((i) => '<button class="preset-btn' + (d.preset === i && !d.portraitData ? " on" : "") + '" data-act="preset" data-i="' + i + '">' + presetSVG({ id: "p" + i, preset: i }) + "</button>")
+      .map((i) => '<button class="preset-btn' + (d.preset === i && !d.portraitData && !d.portraitRef ? " on" : "") + '" data-act="preset" data-i="' + i + '">' + presetSVG({ id: "p" + i, preset: i }) + "</button>")
       .join("");
     const sliders = [
       ["lea", "統率"],
@@ -7818,8 +7870,11 @@ function syncLords() {
       portraitHTML(previewG, "lg") +
       '<div class="presets" data-scroll="presets">' +
       presets +
-      '</div><div class="row-actions"><label class="btn">從相片選擇<input id="photo" data-act="photo" type="file" accept="image/*" hidden></label>' +
-      (d.portraitData ? '<button class="btn" data-act="clear-photo">不用相片</button>' : "") +
+      '</div><div class="ai-portrait" data-scroll="aiport"><div class="ai-title">AI 立繪（點類別自動挑一張）</div><div class="seg">' +
+      NB.PORTRAIT_CATS.map((c) => '<button class="chip' + (d.portraitRef && d.portraitCat === c.key ? " on" : "") + '" data-act="ai-portrait" data-cat="' + c.key + '">' + esc(c.label) + "</button>").join("") +
+      '</div><div class="row-actions"><button class="btn" data-act="ai-reroll"' + (d.portraitCat ? "" : " disabled") + ">換一張</button></div></div>" +
+      '<div class="row-actions"><label class="btn">從相片選擇<input id="photo" data-act="photo" type="file" accept="image/*" hidden></label>' +
+      (d.portraitData ? '<button class="btn" data-act="clear-photo">不用相片</button>' : d.portraitRef ? '<button class="btn" data-act="clear-photo">不用立繪</button>' : "") +
       "</div></div><div>" +
       '<div class="slider"><label>姓名</label><input id="gname" data-field="name" type="text" maxlength="12" value="' +
       esc(d.name) +
@@ -8679,11 +8734,28 @@ function syncLords() {
       readName();
       ui.draft.preset = Number(el.dataset.i);
       ui.draft.portraitData = "";
+      ui.draft.portraitRef = "";
       render();
       return;
     }
     if (act === "clear-photo") {
       readName();
+      ui.draft.portraitData = "";
+      ui.draft.portraitRef = "";
+      render();
+      return;
+    }
+    if (act === "ai-portrait" || act === "ai-reroll") {
+      readName();
+      const cat = act === "ai-portrait" ? el.dataset.cat : ui.draft.portraitCat;
+      if (!cat) {
+        toast("請先點一個類別");
+        return;
+      }
+      const ref = NB.pickPortraitRef(cat, { selfId: ui.editing, exclude: [ui.draft.portraitRef] });
+      if (!ref) return;
+      ui.draft.portraitCat = cat;
+      ui.draft.portraitRef = ref;
       ui.draft.portraitData = "";
       render();
       return;
@@ -8730,6 +8802,8 @@ function syncLords() {
         entryCastle: g.entryCastle || "kagoshima",
         preset: g.preset || 0,
         portraitData: g.portraitData || "",
+        portraitRef: g.portraitRef || "",
+        portraitCat: g.portraitRef ? String(g.portraitRef).slice(0, 4) : "",
       };
       render();
       const sc = document.querySelector(".create-screen");
@@ -9093,6 +9167,7 @@ function syncLords() {
       const h = img.height * scale;
       ctx.drawImage(img, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
       ui.draft.portraitData = canvas.toDataURL("image/jpeg", 0.65);
+      ui.draft.portraitRef = "";
       URL.revokeObjectURL(img.src);
       render();
     };
@@ -9160,6 +9235,7 @@ function syncLords() {
       entryCastle: d.entryCastle,
       preset: d.preset,
       portraitData: d.portraitData,
+      portraitRef: d.portraitData ? "" : d.portraitRef || "",
     };
     const editing = ui.editing;
     if (editing) payload.id = editing;
