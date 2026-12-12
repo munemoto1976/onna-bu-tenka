@@ -2066,8 +2066,8 @@ function syncLords() {
       placeCustom(pc);
       const ph = state.houses[houseId];
       if (ph) {
-        ph.gold *= 5;
-        ph.rice *= 5;
+        ph.gold *= CUSTOM_INDEP_PLAYER_MULT;
+        ph.rice *= CUSTOM_INDEP_PLAYER_MULT;
       }
     }
     placeAllCustoms(false);
@@ -2344,6 +2344,43 @@ function syncLords() {
     const waiting = placeCustomsOrdered(due);
     state.arrivals = stay.concat(waiting);
   }
+  /* v20：自建獨立大名起始資源。基準 2,600 貫 / 13,000 俵（高於單城原本家之最，毛利 AI 2,280 / 11,180），
+     每位配下（登錄為仕官於 house_<id> 的自建武將）+10%。玩家選此家時再 ×5，與原本家的玩家加成相同。 */
+  const CUSTOM_INDEP_BASE_GOLD = 2600;
+  const CUSTOM_INDEP_BASE_RICE = 13000;
+  const CUSTOM_INDEP_PLAYER_MULT = 5;
+  function customIndepFollowers(cid) {
+    return listCustom().filter((x) => x.id !== cid && x.entry === "join" && x.entryHouse === "house_" + cid).length;
+  }
+  function customIndepStartResources(cid) {
+    const f = customIndepFollowers(cid);
+    return {
+      gold: iround(CUSTOM_INDEP_BASE_GOLD * (1 + 0.1 * f)),
+      rice: iround(CUSTOM_INDEP_BASE_RICE * (1 + 0.1 * f)),
+      followers: f,
+    };
+  }
+  /* v20：舊存檔一次性補足——自建家若金錢或兵糧低於新起始基準，且在 1555–1556 年或成立未滿 4 季，補到基準。只做一次（customResTopUpV20）。 */
+  function topUpCustomHousesV20(st) {
+    if (!st || !st.houses || st.customResTopUpV20) return 0;
+    st.customResTopUpV20 = true;
+    let n = 0;
+    const now = st.year * 4 + st.season;
+    Object.values(st.houses).forEach((h) => {
+      if (!h || !h.alive || String(h.id).indexOf("house_") !== 0) return;
+      const recent = typeof h.foundedTurn === "number" && now - h.foundedTurn < 4;
+      if (!(st.year >= 1555 && st.year <= 1556) && !recent) return;
+      const base = customIndepStartResources(String(h.id).slice(6));
+      const mult = h.id === st.playerHouse ? CUSTOM_INDEP_PLAYER_MULT : 1;
+      const fg = base.gold * mult;
+      const fr = base.rice * mult;
+      let changed = false;
+      if ((h.gold || 0) < fg) { h.gold = fg; changed = true; }
+      if ((h.rice || 0) < fr) { h.rice = fr; changed = true; }
+      if (changed) n += 1;
+    });
+    return n;
+  }
   function placeCustom(c) {
     if (state.generals[c.id]) return;
     const g = materializeCustom(c);
@@ -2383,14 +2420,16 @@ function syncLords() {
         return;
       }
       const hid = "house_" + g.id;
+      const startRes = customIndepStartResources(g.id);
       state.houses[hid] = {
         id: hid,
         name: g.surname + "氏",
         color: hashColor(g.id),
         blurb: g.name + "自立的小家。",
         daimyoId: g.id,
-        gold: 420,
-        rice: 2200,
+        gold: startRes.gold,
+        rice: startRes.rice,
+        foundedTurn: state.year * 4 + state.season,
         alive: true,
         vassalOf: null,
       };
@@ -5747,6 +5786,7 @@ function syncLords() {
     grantNewUniques(state);
     ensureCastleCaps(state);
     normalizeGuns(state);
+    topUpCustomHousesV20(state);
     queueVassalOffers();
     return { ok: true };
   }
